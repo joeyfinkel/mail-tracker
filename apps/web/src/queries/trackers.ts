@@ -6,6 +6,8 @@ import { z } from 'zod';
 
 import { ownerMiddleware } from '../server/auth/current-owner';
 
+import { deleteTracker } from '../server/trackers/delete';
+
 import { readActivity, readOverview, readTrackers } from '../server/trackers/read';
 
 const pageSchema = z.object({ cursor: z.string().nullable() });
@@ -24,6 +26,12 @@ const getTrackers = createServerFn({ method: 'GET' })
   .validator(pageSchema)
   .handler(({ context, data }) => readTrackers(context.database, context.ownerId, data.cursor));
 
+export const removeTracker = createServerFn({ method: 'POST' })
+  .middleware([ownerMiddleware])
+  .validator(z.object({ trackerId: z.string() }))
+  .handler(({ context, data }) => deleteTracker(context.database, { ownerId: context.ownerId, trackerId: data.trackerId }));
+
+export type Tracker = Awaited<ReturnType<typeof getTrackers>>['items'][number];
 export type Overview = Awaited<ReturnType<typeof getOverview>>;
 export type ActivityEvent = Awaited<ReturnType<typeof getActivity>>['items'][number];
 

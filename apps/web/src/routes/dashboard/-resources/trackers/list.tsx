@@ -3,8 +3,7 @@ import { useSuspenseInfiniteQuery } from '@tanstack/react-query';
 import { trackersQuery } from '../../../../queries/trackers';
 import { EmptyState } from '../../-components/empty-state';
 import { LoadMore } from '../../-components/load-more';
-import { RelativeTime } from '../../-components/relative-time';
-import { formatRecipients } from '../../-utils/format';
+import { TrackerRow } from './tracker-row';
 
 export function TrackerList() {
   const { data, fetchNextPage, hasNextPage, isFetchingNextPage } = useSuspenseInfiniteQuery(trackersQuery);
@@ -21,21 +20,14 @@ export function TrackerList() {
                 <th className="px-5 py-3 text-right font-medium">Opens</th>
                 <th className="px-5 py-3 text-right font-medium">Clicks</th>
                 <th className="px-5 py-3 text-right font-medium">Created</th>
+                <th className="py-3 pr-5">
+                  <span className="sr-only">Actions</span>
+                </th>
               </tr>
             </thead>
             <tbody className="divide-y">
               {trackers.map((tracker) => (
-                <tr key={tracker.id}>
-                  <td className="px-5 py-4">
-                    <p className="font-medium">{tracker.subject ?? 'No subject'}</p>
-                    <p className="mt-1 text-muted-foreground">{formatRecipients(tracker.recipientEmails)}</p>
-                  </td>
-                  <td className="px-5 py-4 text-right tabular-nums">{tracker.opens}</td>
-                  <td className="px-5 py-4 text-right tabular-nums">{tracker.clicks}</td>
-                  <td className="px-5 py-4 text-right">
-                    <RelativeTime date={tracker.createdAt} />
-                  </td>
-                </tr>
+                <TrackerRow key={tracker.id} tracker={tracker} />
               ))}
             </tbody>
           </table>

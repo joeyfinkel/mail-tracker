@@ -64,8 +64,8 @@ function TermsPage() {
       <h2>Changes and interruptions</h2>
       <p>
         Inkling may change, pause or end at any time, and access may be blocked for anyone who breaks these terms. You can stop using it
-        whenever you like: disconnect your Gmail accounts in Settings, remove the extension, and write to the address below to have the rest
-        deleted.
+        whenever you like: disconnect your Gmail accounts in Settings, delete your trackers, remove the extension, and write to the address
+        below to have the rest deleted.
       </p>
 
       <h2>No guarantees</h2>
