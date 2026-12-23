@@ -7,7 +7,7 @@ const messages: Record<LoginErrorReason, string> = {
 
 export function LoginError({ reason }: { reason: LoginErrorReason }) {
   return (
-    <p className="rounded-lg border border-destructive/40 p-3 text-sm text-destructive" role="alert">
+    <p className="mx-auto mt-6 max-w-md rounded-lg bg-white p-3 text-sm font-semibold text-red-700" role="alert">
       {messages[reason]}
     </p>
   );

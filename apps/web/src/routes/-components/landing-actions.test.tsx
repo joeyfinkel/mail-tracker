@@ -1,19 +1,32 @@
 import { render } from '@testing-library/react';
 import { createAgent } from '@ui-sdk/react/agent';
-import { expect, test } from 'vitest';
+import { afterEach, expect, test, vi } from 'vitest';
 
 import { LandingActions } from './landing-actions';
 
 const agent = createAgent();
 
-test('exposes the landing page actions to agents', () => {
-  render(<LandingActions />);
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
 
-  const labels = agent
+function readLabels() {
+  return agent
     .snapshot()
     .filter((entry) => !entry.offPage && entry.component !== 'more')
     .map((entry) => entry.label);
+}
 
-  expect(labels).toContain('Continue with Google');
-  expect(labels).toContain('Download browser extension');
+test('exposes the landing page actions to agents', () => {
+  vi.stubEnv('VITE_CHROME_EXTENSION_URL', 'https://example.com/extension');
+  render(<LandingActions />);
+
+  expect(readLabels()).toContain('Continue with Google');
+  expect(readLabels()).toContain('Get the browser extension');
+});
+
+test('does not offer the extension before it can be downloaded', () => {
+  render(<LandingActions />);
+
+  expect(readLabels()).toEqual(['Continue with Google']);
 });
