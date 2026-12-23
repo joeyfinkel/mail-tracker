@@ -1,6 +1,6 @@
 # Mail Tracker browser extension
 
-Chrome and Firefox builds of the popup, side panel and Gmail panel.
+Chrome and Firefox builds of the popup, side panel and the button beside Send in Gmail drafts.
 
 ## Build
 

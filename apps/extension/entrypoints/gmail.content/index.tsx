@@ -1,7 +1,9 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 
-import { GmailPanel } from '@/src/gmail/panel';
+import { placeBesideSend } from '@/src/gmail/adapter';
+import { ComposeButton } from '@/src/gmail/compose-button';
+import { watchComposes } from '@/src/gmail/watch';
 import '@/src/styles/base.css';
 import './style.css';
 
@@ -9,27 +11,43 @@ export default defineContentScript({
   matches: ['https://mail.google.com/*'],
   runAt: 'document_idle',
   cssInjectionMode: 'ui',
-  async main(ctx) {
-    const ui = await createShadowRootUi(ctx, {
-      name: 'mail-tracker-gmail',
-      position: 'inline',
-      anchor: 'body',
-      isolateEvents: true,
-      onMount(container) {
-        const root = ReactDOM.createRoot(container);
-        root.render(
-          <React.StrictMode>
-            <GmailPanel />
-          </React.StrictMode>,
-        );
+  main(ctx) {
+    const stop = watchComposes((body) => {
+      const cell = document.createElement('td');
 
-        return root;
-      },
-      onRemove(root) {
-        root?.unmount();
-      },
+      if (!placeBesideSend(body, cell)) {
+        return null;
+      }
+
+      const ui = createShadowRootUi(ctx, {
+        name: 'mail-tracker-compose',
+        position: 'inline',
+        anchor: cell,
+        isolateEvents: true,
+        onMount(container) {
+          const root = ReactDOM.createRoot(container);
+
+          root.render(
+            <React.StrictMode>
+              <ComposeButton body={body} />
+            </React.StrictMode>,
+          );
+
+          return root;
+        },
+        onRemove(root) {
+          root?.unmount();
+        },
+      });
+
+      void ui.then((mountable) => mountable.mount());
+
+      return () => {
+        void ui.then((mountable) => mountable.remove());
+        cell.remove();
+      };
     });
 
-    ui.mount();
+    ctx.onInvalidated(stop);
   },
 });

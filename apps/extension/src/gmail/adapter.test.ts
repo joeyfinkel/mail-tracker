@@ -1,57 +1,80 @@
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, test } from 'vitest';
 
-import { findComposeContexts, getGmailPageContext, insertTrackerPixel } from './adapter';
+import { findComposeBodies, hasTrackerPixel, insertTrackerPixel, placeBesideSend, readCompose } from './adapter';
+
+function createDraft(attributes: string) {
+  return `
+    <div ${attributes}>
+      <span email="person@example.com"></span>
+      <span data-hovercard-id="person@example.com"></span>
+      <input name="subjectbox" value="Quarterly update" />
+      <div role="textbox" contenteditable="true">Hello <a data-hovercard-id="quoted@example.com">Quoted</a></div>
+      <table><tbody><tr class="btC"><td id="send"><div><div class="aoO" role="button">Send</div></div></td><td id="next"></td></tr></tbody></table>
+    </div>
+  `;
+}
+
+function getBody() {
+  const [body] = findComposeBodies();
+
+  if (!body) {
+    throw new Error('Expected the fixture to contain a draft.');
+  }
+
+  return body;
+}
+
+beforeEach(() => {
+  document.body.innerHTML = createDraft('role="dialog"');
+});
 
 describe('Gmail adapter', () => {
-  it('extracts compose metadata from a Gmail fixture', () => {
-    document.body.innerHTML = `
-      <div role="dialog">
-        <span email="person@example.com"></span>
-        <input name="subjectbox" value="Quarterly update" />
-        <div role="textbox" contenteditable="true">Hello</div>
-      </div>
-    `;
-
-    expect(findComposeContexts()).toMatchObject([
-      {
-        recipientEmails: ['person@example.com'],
-        subject: 'Quarterly update',
-      },
-    ]);
+  test('reads recipients and subject without picking up people in the message', () => {
+    expect(readCompose(getBody())).toEqual({ recipientEmails: ['person@example.com'], subject: 'Quarterly update' });
   });
 
-  it('returns safe empty context when Gmail markup changes', () => {
-    document.body.innerHTML = '<main>Unknown Gmail markup</main>';
+  test('finds new messages and inline replies', () => {
+    document.body.innerHTML = createDraft('role="dialog"') + createDraft('class="M9"');
 
-    expect(getGmailPageContext(document, '#inbox')).toEqual({
-      composeCount: 0,
-      threadId: undefined,
-    });
+    expect(findComposeBodies()).toHaveLength(2);
   });
 
-  it('reads a thread identifier from a Gmail route', () => {
-    document.body.innerHTML = '';
+  test('ignores markup it does not recognize', () => {
+    document.body.innerHTML = '<main><div role="textbox" contenteditable="true"></div></main>';
 
-    expect(getGmailPageContext(document, '#inbox/FMfcgzQZSabc123').threadId).toBe('FMfcgzQZSabc123');
+    expect(findComposeBodies()).toEqual([]);
   });
 
-  it('inserts a non-executable tracker pixel into a compose body', () => {
-    document.body.innerHTML = `
-      <div role="dialog">
-        <span email="person@example.com"></span>
-        <div role="textbox" contenteditable="true">Hello</div>
-      </div>
-    `;
-    const [compose] = findComposeContexts();
+  test('places an element right after Send', () => {
+    const element = document.createElement('td');
 
-    if (!compose) {
-      throw new Error('Expected the fixture to contain a compose context.');
-    }
+    expect(placeBesideSend(getBody(), element)).toBe(true);
+    expect(element.previousElementSibling?.id).toBe('send');
+    expect(element.nextElementSibling?.id).toBe('next');
+  });
 
-    insertTrackerPixel(compose, 'https://tracker.example/pixel/123');
+  test('places nothing when the toolbar is missing', () => {
+    document.querySelector('.btC')?.remove();
 
-    const pixel = compose.body.querySelector<HTMLImageElement>('img[data-mail-tracker="true"]');
-    expect(pixel).toMatchObject({ alt: '', height: 1, width: 1 });
-    expect(pixel?.src).toBe('https://tracker.example/pixel/123');
+    expect(placeBesideSend(getBody(), document.createElement('td'))).toBe(false);
+  });
+
+  test('inserts an invisible pixel and recognizes a tracked draft', () => {
+    const body = getBody();
+
+    expect(hasTrackerPixel(body)).toBe(false);
+
+    insertTrackerPixel(body, 'https://tracker.example/t/123/pixel.gif');
+
+    expect(body.querySelector('img')).toMatchObject({ alt: '', height: 1, src: 'https://tracker.example/t/123/pixel.gif', width: 1 });
+    expect(hasTrackerPixel(body)).toBe(true);
+  });
+
+  test('recognizes a pixel that Gmail rewrote in a reopened draft', () => {
+    const body = getBody();
+
+    body.innerHTML = '<img src="https://ci3.googleusercontent.com/meips/abc#https://tracker.example/t/123/pixel.gif">';
+
+    expect(hasTrackerPixel(body)).toBe(true);
   });
 });

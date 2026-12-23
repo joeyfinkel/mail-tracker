@@ -1,63 +1,33 @@
-.gmail-trigger {
-  bottom: 20px;
-  box-shadow: 0 8px 24px rgb(0 0 0 / 18%);
-  position: fixed;
-  right: 20px;
-  z-index: 2147483647;
+body {
+  background: transparent;
+  min-width: 0;
 }
 
-.gmail-panel {
-  background: #fff;
-  border: 1px solid #dedede;
-  border-radius: 12px;
-  bottom: 20px;
-  box-shadow: 0 18px 50px rgb(0 0 0 / 18%);
-  color: #171717;
-  overflow: hidden;
-  position: fixed;
-  right: 20px;
-  width: 320px;
-  z-index: 2147483647;
+.compose-button {
+  display: inline-flex;
+  position: relative;
 }
 
-.gmail-panel header,
-.gmail-panel header span {
-  align-items: center;
-  display: flex;
+.compose-button .ui-button {
+  border-radius: 50%;
+  color: #444746;
 }
 
-.gmail-panel header {
-  border-bottom: 1px solid #ececec;
-  justify-content: space-between;
-  padding: 10px 12px 10px 16px;
+.compose-button .ui-button[data-tracked="true"] {
+  color: #188038;
+  opacity: 1;
 }
 
-.gmail-panel header span {
-  gap: 8px;
-}
-
-.gmail-panel__content {
-  display: grid;
-  gap: 10px;
-  padding: 16px;
-}
-
-.gmail-panel__content p {
-  color: #666;
-  font-size: 13px;
-  line-height: 1.45;
-  margin: 0;
-}
-
-.gmail-panel__content .eyebrow {
-  color: #8a8a8a;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.gmail-panel__content .gmail-panel__status {
-  color: #171717;
-  font-weight: 600;
+.compose-button__error {
+  background: #202124;
+  border-radius: 6px;
+  bottom: calc(100% + 6px);
+  color: #fff;
+  font-size: 12px;
+  left: 0;
+  line-height: 1.4;
+  padding: 8px 10px;
+  position: absolute;
+  width: 200px;
+  z-index: 1;
 }
