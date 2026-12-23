@@ -1,17 +1,21 @@
-import { type SQL, and, count, desc, eq, gte, isNull, lt, min, or, sql } from 'drizzle-orm';
+import { type SQL, and, desc, eq, gte, isNull, lt, min, or, sql } from 'drizzle-orm';
 
 import type { AccountScope } from '../account-scope';
 
 import type { Database } from '../db/client';
 
-import { trackerEvents, trackerLinks, trackers } from '../db/schema';
+import { mailboxes, messages, trackerEvents, trackerLinks, trackers } from '../db/schema';
+
+import { isSentEmail } from './sent-email';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const PAGE_SIZE = 25;
 const OVERVIEW_LIST_SIZE = 5;
+const UNOPENED_LIST_SIZE = 50;
 
 export const OVERVIEW_DAYS = 30;
-export const QUIET_AFTER_DAYS = 3;
+/** People need time to open an email, so it only counts as unopened after this long. */
+export const UNOPENED_AFTER_DAYS = 3;
 
 type Cursor = { id: string; time: number };
 
@@ -134,6 +138,39 @@ function findMedian(values: number[]) {
   return sorted.length % 2 === 0 ? ((sorted[middle - 1] ?? upper) + upper) / 2 : upper;
 }
 
+/** Reads tracked emails that nobody opened, with the conversation each belongs to when it is known. */
+export async function readUnopened(database: Database, scope: AccountScope, now = new Date()) {
+  const engagement = summarizeEngagement(database);
+  const sentIn = database
+    .select({ threadId: messages.threadId })
+    .from(messages)
+    .innerJoin(mailboxes, eq(mailboxes.id, messages.mailboxId))
+    .where(and(eq(mailboxes.ownerId, trackers.ownerId), eq(mailboxes.email, trackers.senderEmail), isSentEmail))
+    .limit(1);
+
+  return database
+    .select({
+      id: trackers.id,
+      createdAt: trackers.createdAt,
+      recipientEmails: trackers.recipientEmails,
+      senderEmail: trackers.senderEmail,
+      subject: trackers.subject,
+      threadId: sql<string | null>`coalesce(${trackers.threadId}, (${sentIn}))`,
+    })
+    .from(trackers)
+    .leftJoin(engagement, eq(engagement.trackerId, trackers.id))
+    .where(
+      and(
+        isInScope(scope),
+        isNull(engagement.trackerId),
+        gte(trackers.createdAt, new Date(now.getTime() - OVERVIEW_DAYS * DAY_MS)),
+        lt(trackers.createdAt, new Date(now.getTime() - UNOPENED_AFTER_DAYS * DAY_MS)),
+      ),
+    )
+    .orderBy(desc(trackers.createdAt))
+    .limit(UNOPENED_LIST_SIZE);
+}
+
 type TrackerPerformance = { clicks: number | null; createdAt: Date; firstOpenedAt: Date | null };
 
 function summarizePerformance(sent: TrackerPerformance[]) {
@@ -152,8 +189,7 @@ function summarizePerformance(sent: TrackerPerformance[]) {
 export async function readOverview(database: Database, scope: AccountScope, now = new Date()) {
   const engagement = summarizeEngagement(database);
   const isOwned = isInScope(scope);
-  const isQuiet = and(isOwned, isNull(engagement.trackerId), lt(trackers.createdAt, new Date(now.getTime() - QUIET_AFTER_DAYS * DAY_MS)));
-  const [recentTrackers, recentEvents, quietTrackers, [quiet]] = await Promise.all([
+  const [recentTrackers, recentEvents] = await Promise.all([
     database
       .select({
         clicks: engagement.clicks,
@@ -165,20 +201,6 @@ export async function readOverview(database: Database, scope: AccountScope, now 
       .leftJoin(engagement, eq(engagement.trackerId, trackers.id))
       .where(and(isOwned, gte(trackers.createdAt, new Date(now.getTime() - OVERVIEW_DAYS * DAY_MS)))),
     selectEvents(database, and(isOwned, isCounted), OVERVIEW_LIST_SIZE),
-    database
-      .select({
-        id: trackers.id,
-        createdAt: trackers.createdAt,
-        recipientEmails: trackers.recipientEmails,
-        senderEmail: trackers.senderEmail,
-        subject: trackers.subject,
-      })
-      .from(trackers)
-      .leftJoin(engagement, eq(engagement.trackerId, trackers.id))
-      .where(isQuiet)
-      .orderBy(desc(trackers.createdAt))
-      .limit(OVERVIEW_LIST_SIZE),
-    database.select({ total: count() }).from(trackers).leftJoin(engagement, eq(engagement.trackerId, trackers.id)).where(isQuiet),
   ]);
   const senders = Array.from(new Set(recentTrackers.map((tracker) => tracker.senderEmail)));
 
@@ -187,8 +209,6 @@ export async function readOverview(database: Database, scope: AccountScope, now 
     accounts: senders
       .map((email) => ({ email, ...summarizePerformance(recentTrackers.filter((tracker) => tracker.senderEmail === email)) }))
       .sort((left, right) => right.trackedCount - left.trackedCount),
-    quietCount: quiet?.total ?? 0,
-    quietTrackers,
     recentEvents,
   };
 }

@@ -19,7 +19,7 @@ import { deleteTracker } from './delete';
 
 import { handleClick, handleCreateTracker, handlePixel } from './handlers';
 
-import { readActivity, readOverview, readTrackers } from './read';
+import { readActivity, readOverview, readTrackers, readUnopened } from './read';
 
 import { recordClick, recordOpen } from './record';
 
@@ -170,11 +170,11 @@ describe('reading engagement', () => {
 
     const overview = await readOverview(database, { ownerId: 'owner' }, now);
 
-    expect(overview).toMatchObject({ medianFirstOpenMs: 120_000, quietCount: 2, trackedCount: 3 });
+    expect(overview).toMatchObject({ medianFirstOpenMs: 120_000, trackedCount: 3 });
     expect(overview.openRate).toBeCloseTo(2 / 3);
     expect(overview.clickRate).toBeCloseTo(1 / 3);
     expect(overview.recentEvents).toHaveLength(2);
-    expect(overview.quietTrackers.map((tracker) => tracker.subject)).toEqual(['Quiet', 'Old']);
+    expect(await readUnopened(database, { ownerId: 'owner' }, now)).toMatchObject([{ subject: 'Quiet', threadId: null }]);
   });
 
   test('can be limited to the account an email was sent from', async () => {

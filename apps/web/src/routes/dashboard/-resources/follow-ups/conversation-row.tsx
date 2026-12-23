@@ -1,27 +1,20 @@
 import { Button } from '@inkling/ui/button';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
 
-import { type WaitingConversation, dismiss } from '../../../../queries/mailboxes';
+import type { WaitingConversation } from '../../../../queries/mailboxes';
 import { AccountBadge } from '../../-components/account-badge';
 import { RelativeTime } from '../../-components/relative-time';
 import { formatRecipients } from '../../-utils/format';
-
-function getGmailUrl({ mailboxEmail, threadId }: WaitingConversation) {
-  return `https://mail.google.com/mail/?authuser=${encodeURIComponent(mailboxEmail)}#all/${threadId}`;
-}
+import { getGmailUrl } from '../../-utils/gmail-url';
+import { useDismissal } from '../../-utils/use-dismissal';
 
 export function ConversationRow({ conversation }: { conversation: WaitingConversation }) {
-  const queryClient = useQueryClient();
   const { mailboxId, sentAt, threadId } = conversation;
   const subject = conversation.subject ?? 'No subject';
   const person =
     conversation.direction === 'inbound'
       ? (conversation.fromName ?? conversation.fromEmail)
       : `To ${formatRecipients(conversation.toEmails)}`;
-  const dismissal = useMutation({
-    mutationFn: () => dismiss({ data: { mailboxId, threadId, through: sentAt } }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['mailboxes', 'waiting'] }),
-  });
+  const dismissal = useDismissal();
 
   return (
     <li className="px-5 py-3">
@@ -29,7 +22,12 @@ export function ConversationRow({ conversation }: { conversation: WaitingConvers
         <p className="truncate text-sm font-semibold">{person}</p>
         <RelativeTime date={sentAt} />
       </div>
-      <a className="mt-0.5 block truncate text-sm hover:underline" href={getGmailUrl(conversation)} rel="noreferrer" target="_blank">
+      <a
+        className="mt-0.5 block truncate text-sm hover:underline"
+        href={getGmailUrl(conversation.mailboxEmail, threadId)}
+        rel="noreferrer"
+        target="_blank"
+      >
         {subject}
       </a>
       {conversation.snippet ? <p className="mt-0.5 truncate text-xs text-muted-foreground">{conversation.snippet}</p> : null}
@@ -40,7 +38,7 @@ export function ConversationRow({ conversation }: { conversation: WaitingConvers
         <Button
           aria-label={`Dismiss ${subject}`}
           disabled={dismissal.isPending}
-          onClick={() => dismissal.mutate()}
+          onClick={() => dismissal.mutate({ mailboxId, threadId, through: sentAt })}
           size="sm"
           variant="outline"
         >

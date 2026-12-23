@@ -4,8 +4,7 @@ import type { Database } from '../db/client';
 
 import { dismissals, mailboxes, messages, trackerEvents, trackers } from '../db/schema';
 
-const DAY_MS = 24 * 60 * 60 * 1000;
-const MINUTE_MS = 60 * 1000;
+import { isSentEmail } from '../trackers/sent-email';
 
 type ConversationReference = { account: string; ownerId: string; threadId: string };
 
@@ -34,26 +33,12 @@ async function readWaitingState(database: Database, { account, ownerId, threadId
 }
 
 async function readEngagement(database: Database, { account, ownerId, threadId }: ConversationReference) {
-  // A new email has no conversation ID while it is written, so its tracker is recognized by the message that was sent soon after.
   const wasSentHere = exists(
     database
       .select({ id: messages.id })
       .from(messages)
       .innerJoin(mailboxes, eq(mailboxes.id, messages.mailboxId))
-      .where(
-        and(
-          eq(mailboxes.ownerId, ownerId),
-          eq(mailboxes.email, account),
-          eq(messages.threadId, threadId),
-          eq(messages.direction, 'outbound'),
-          sql`${messages.subject} is ${trackers.subject}`,
-          sql`${messages.sentAt} between ${trackers.createdAt} - ${MINUTE_MS} and ${trackers.createdAt} + ${DAY_MS}`,
-          sql`exists (
-            select 1 from json_each(${messages.toEmails}) as sent
-            inner join json_each(${trackers.recipientEmails}) as tracked on tracked.value = sent.value
-          )`,
-        ),
-      ),
+      .where(and(eq(mailboxes.ownerId, ownerId), eq(mailboxes.email, account), eq(messages.threadId, threadId), isSentEmail)),
   );
   const [engagement] = await database
     .select({
