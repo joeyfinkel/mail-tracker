@@ -1,5 +1,5 @@
 import { Button } from '@inkling/ui/button';
-import { MailCheck, MailPlus } from 'lucide-react';
+import { LogoMark } from '@inkling/ui/logo-mark';
 import { useState } from 'react';
 
 import { hasTrackerPixel, insertTrackerPixel, readCompose } from '@/src/gmail/adapter';
@@ -51,7 +51,7 @@ export function ComposeButton({ body }: { body: HTMLElement }) {
         title={label}
         variant="ghost"
       >
-        {isTracked ? <MailCheck size={20} /> : <MailPlus size={20} />}
+        <LogoMark height={20} isFilled={isTracked} width={20} />
       </Button>
       {error ? (
         <span className="compose-button__error" role="alert">
