@@ -13,6 +13,7 @@ import { SESSION_LIFETIME_SECONDS, createSession, findSession } from './session'
 
 const config = {
   APP_ORIGIN: 'https://mail.example.com',
+  EXTENSION_REDIRECT_ORIGINS: [],
   GOOGLE_CLIENT_ID: 'client-id',
   GOOGLE_CLIENT_SECRET: 'client-secret',
   OWNER_EMAIL: 'owner@example.com',
@@ -37,8 +38,14 @@ function readSetCookie(response: Response, name: string) {
   return header?.split(';')[0] ?? '';
 }
 
-async function logIn(claims: Record<string, unknown> = {}, changes: { state?: string } = {}) {
-  const login = await handleLogin({ config, database });
+async function logIn(claims: Record<string, unknown> = {}, changes: { returnTo?: string; state?: string } = {}) {
+  const loginUrl = new URL('/api/auth/google', config.APP_ORIGIN);
+
+  if (changes.returnTo) {
+    loginUrl.searchParams.set('returnTo', changes.returnTo);
+  }
+
+  const login = await handleLogin(new Request(loginUrl), { config, database });
   const authorization = new URL(login.headers.get('location') ?? '');
   const payload = {
     aud: config.GOOGLE_CLIENT_ID,
@@ -119,6 +126,18 @@ describe('Google login', () => {
 
     expect(response.headers.get('location')).toContain('error=login-failed');
     expect(fetcher).not.toHaveBeenCalled();
+  });
+});
+
+describe('returning after login', () => {
+  test.each([
+    ['/api/extension/authorize?state=1', 'https://mail.example.com/api/extension/authorize?state=1'],
+    ['https://evil.example.com/', 'https://mail.example.com/dashboard'],
+    ['.evil.example.com/', 'https://mail.example.com/dashboard'],
+  ])('%s leads to %s', async (returnTo, expected) => {
+    const { response } = await logIn({}, { returnTo });
+
+    expect(response.headers.get('location')).toBe(expected);
   });
 });
 

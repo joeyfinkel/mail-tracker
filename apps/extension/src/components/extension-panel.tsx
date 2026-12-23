@@ -1,5 +1,5 @@
 import { ExternalLink, MailCheck } from 'lucide-react';
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { Button } from '@mail-tracker/ui/button';
 import { cn } from '@mail-tracker/ui/utils';
@@ -11,7 +11,18 @@ type ExtensionPanelProps = {
 };
 
 function ExtensionPanel({ compact = false }: ExtensionPanelProps) {
+  const queryClient = useQueryClient();
   const { data: session, isPending } = useQuery(extensionSessionQuery);
+  const connection = useMutation({
+    mutationFn: async (type: 'connect' | 'disconnect') => {
+      const response = await sendExtensionRequest({ type });
+
+      if (!response.ok) {
+        throw new Error(response.error);
+      }
+    },
+    onSuccess: () => queryClient.invalidateQueries(extensionSessionQuery),
+  });
 
   function openDashboard() {
     void sendExtensionRequest({ type: 'open-dashboard' });
@@ -33,18 +44,27 @@ function ExtensionPanel({ compact = false }: ExtensionPanelProps) {
         <span className="status-dot" data-connected={Boolean(session)} />
         <div>
           <strong>{isPending ? 'Checking connection…' : session ? 'Connected' : 'Connect your account'}</strong>
-          <p>
-            {session
-              ? 'Open Gmail to add trackers and see conversation context.'
-              : 'Continue with Google in the web app to activate the extension.'}
-          </p>
+          <p>{session ? 'Open Gmail to add trackers and see conversation context.' : 'Sign in with Google to activate the extension.'}</p>
         </div>
       </section>
 
-      <Button onClick={openDashboard}>
-        {session ? 'Open dashboard' : 'Continue with Google'}
-        <ExternalLink size={15} />
-      </Button>
+      {connection.error ? <p role="alert">{connection.error.message}</p> : null}
+
+      {session ? (
+        <>
+          <Button onClick={openDashboard}>
+            Open dashboard
+            <ExternalLink size={15} />
+          </Button>
+          <Button disabled={connection.isPending} onClick={() => connection.mutate('disconnect')} variant="outline">
+            Disconnect
+          </Button>
+        </>
+      ) : (
+        <Button disabled={isPending || connection.isPending} onClick={() => connection.mutate('connect')}>
+          {connection.isPending ? 'Connecting…' : 'Continue with Google'}
+        </Button>
+      )}
     </main>
   );
 }

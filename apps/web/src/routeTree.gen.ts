@@ -12,10 +12,14 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as DashboardRouteRouteImport } from './routes/dashboard/route'
 import { Route as ApiSessionRouteImport } from './routes/api/session'
+import { Route as ApiTrackersRouteImport } from './routes/api/trackers'
 import { Route as DashboardIndexRouteImport } from './routes/dashboard/index'
 import { Route as DashboardResourceRouteImport } from './routes/dashboard/$resource'
 import { Route as ApiAuthGoogleRouteImport } from './routes/api/auth/google'
 import { Route as ApiAuthLogoutRouteImport } from './routes/api/auth/logout'
+import { Route as ApiExtensionAuthorizeRouteImport } from './routes/api/extension/authorize'
+import { Route as TTokenClickRouteImport } from './routes/t/$token/click'
+import { Route as TTokenPixelDotgifRouteImport } from './routes/t/$token/pixel[.]gif'
 import { Route as ApiOauthGoogleCallbackRouteImport } from './routes/api/oauth/google/callback'
 
 const IndexRoute = IndexRouteImport.update({
@@ -31,6 +35,11 @@ const DashboardRouteRoute = DashboardRouteRouteImport.update({
 const ApiSessionRoute = ApiSessionRouteImport.update({
   id: '/api/session',
   path: '/api/session',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiTrackersRoute = ApiTrackersRouteImport.update({
+  id: '/api/trackers',
+  path: '/api/trackers',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DashboardIndexRoute = DashboardIndexRouteImport.update({
@@ -53,6 +62,21 @@ const ApiAuthLogoutRoute = ApiAuthLogoutRouteImport.update({
   path: '/api/auth/logout',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiExtensionAuthorizeRoute = ApiExtensionAuthorizeRouteImport.update({
+  id: '/api/extension/authorize',
+  path: '/api/extension/authorize',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TTokenClickRoute = TTokenClickRouteImport.update({
+  id: '/t/$token/click',
+  path: '/t/$token/click',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TTokenPixelDotgifRoute = TTokenPixelDotgifRouteImport.update({
+  id: '/t/$token/pixel.gif',
+  path: '/t/$token/pixel.gif',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiOauthGoogleCallbackRoute = ApiOauthGoogleCallbackRouteImport.update({
   id: '/api/oauth/google/callback',
   path: '/api/oauth/google/callback',
@@ -63,19 +87,27 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/dashboard': typeof DashboardRouteRouteWithChildren
   '/api/session': typeof ApiSessionRoute
+  '/api/trackers': typeof ApiTrackersRoute
   '/dashboard/$resource': typeof DashboardResourceRoute
   '/dashboard/': typeof DashboardIndexRoute
   '/api/auth/google': typeof ApiAuthGoogleRoute
   '/api/auth/logout': typeof ApiAuthLogoutRoute
+  '/api/extension/authorize': typeof ApiExtensionAuthorizeRoute
+  '/t/$token/click': typeof TTokenClickRoute
+  '/t/$token/pixel.gif': typeof TTokenPixelDotgifRoute
   '/api/oauth/google/callback': typeof ApiOauthGoogleCallbackRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/api/session': typeof ApiSessionRoute
+  '/api/trackers': typeof ApiTrackersRoute
   '/dashboard/$resource': typeof DashboardResourceRoute
   '/dashboard': typeof DashboardIndexRoute
   '/api/auth/google': typeof ApiAuthGoogleRoute
   '/api/auth/logout': typeof ApiAuthLogoutRoute
+  '/api/extension/authorize': typeof ApiExtensionAuthorizeRoute
+  '/t/$token/click': typeof TTokenClickRoute
+  '/t/$token/pixel.gif': typeof TTokenPixelDotgifRoute
   '/api/oauth/google/callback': typeof ApiOauthGoogleCallbackRoute
 }
 export interface FileRoutesById {
@@ -83,10 +115,14 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/dashboard': typeof DashboardRouteRouteWithChildren
   '/api/session': typeof ApiSessionRoute
+  '/api/trackers': typeof ApiTrackersRoute
   '/dashboard/$resource': typeof DashboardResourceRoute
   '/dashboard/': typeof DashboardIndexRoute
   '/api/auth/google': typeof ApiAuthGoogleRoute
   '/api/auth/logout': typeof ApiAuthLogoutRoute
+  '/api/extension/authorize': typeof ApiExtensionAuthorizeRoute
+  '/t/$token/click': typeof TTokenClickRoute
+  '/t/$token/pixel.gif': typeof TTokenPixelDotgifRoute
   '/api/oauth/google/callback': typeof ApiOauthGoogleCallbackRoute
 }
 export interface FileRouteTypes {
@@ -95,29 +131,41 @@ export interface FileRouteTypes {
     | '/'
     | '/dashboard'
     | '/api/session'
+    | '/api/trackers'
     | '/dashboard/$resource'
     | '/dashboard/'
     | '/api/auth/google'
     | '/api/auth/logout'
+    | '/api/extension/authorize'
+    | '/t/$token/click'
+    | '/t/$token/pixel.gif'
     | '/api/oauth/google/callback'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/api/session'
+    | '/api/trackers'
     | '/dashboard/$resource'
     | '/dashboard'
     | '/api/auth/google'
     | '/api/auth/logout'
+    | '/api/extension/authorize'
+    | '/t/$token/click'
+    | '/t/$token/pixel.gif'
     | '/api/oauth/google/callback'
   id:
     | '__root__'
     | '/'
     | '/dashboard'
     | '/api/session'
+    | '/api/trackers'
     | '/dashboard/$resource'
     | '/dashboard/'
     | '/api/auth/google'
     | '/api/auth/logout'
+    | '/api/extension/authorize'
+    | '/t/$token/click'
+    | '/t/$token/pixel.gif'
     | '/api/oauth/google/callback'
   fileRoutesById: FileRoutesById
 }
@@ -125,8 +173,12 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   DashboardRouteRoute: typeof DashboardRouteRouteWithChildren
   ApiSessionRoute: typeof ApiSessionRoute
+  ApiTrackersRoute: typeof ApiTrackersRoute
   ApiAuthGoogleRoute: typeof ApiAuthGoogleRoute
   ApiAuthLogoutRoute: typeof ApiAuthLogoutRoute
+  ApiExtensionAuthorizeRoute: typeof ApiExtensionAuthorizeRoute
+  TTokenClickRoute: typeof TTokenClickRoute
+  TTokenPixelDotgifRoute: typeof TTokenPixelDotgifRoute
   ApiOauthGoogleCallbackRoute: typeof ApiOauthGoogleCallbackRoute
 }
 
@@ -151,6 +203,13 @@ declare module '@tanstack/react-router' {
       path: '/api/session'
       fullPath: '/api/session'
       preLoaderRoute: typeof ApiSessionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/trackers': {
+      id: '/api/trackers'
+      path: '/api/trackers'
+      fullPath: '/api/trackers'
+      preLoaderRoute: typeof ApiTrackersRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/dashboard/': {
@@ -181,6 +240,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAuthLogoutRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/extension/authorize': {
+      id: '/api/extension/authorize'
+      path: '/api/extension/authorize'
+      fullPath: '/api/extension/authorize'
+      preLoaderRoute: typeof ApiExtensionAuthorizeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/t/$token/click': {
+      id: '/t/$token/click'
+      path: '/t/$token/click'
+      fullPath: '/t/$token/click'
+      preLoaderRoute: typeof TTokenClickRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/t/$token/pixel.gif': {
+      id: '/t/$token/pixel.gif'
+      path: '/t/$token/pixel.gif'
+      fullPath: '/t/$token/pixel.gif'
+      preLoaderRoute: typeof TTokenPixelDotgifRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/oauth/google/callback': {
       id: '/api/oauth/google/callback'
       path: '/api/oauth/google/callback'
@@ -209,8 +289,12 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   DashboardRouteRoute: DashboardRouteRouteWithChildren,
   ApiSessionRoute: ApiSessionRoute,
+  ApiTrackersRoute: ApiTrackersRoute,
   ApiAuthGoogleRoute: ApiAuthGoogleRoute,
   ApiAuthLogoutRoute: ApiAuthLogoutRoute,
+  ApiExtensionAuthorizeRoute: ApiExtensionAuthorizeRoute,
+  TTokenClickRoute: TTokenClickRoute,
+  TTokenPixelDotgifRoute: TTokenPixelDotgifRoute,
   ApiOauthGoogleCallbackRoute: ApiOauthGoogleCallbackRoute,
 }
 export const routeTree = rootRouteImport

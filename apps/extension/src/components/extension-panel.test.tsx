@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { createAgent } from '@ui-sdk/react/agent';
 import { beforeEach, expect, test, vi } from 'vitest';
 
@@ -38,4 +38,21 @@ test('loads the extension session through Query and exposes its action to agents
     .map((entry) => entry.label);
 
   expect(labels).toContain('Open dashboard');
+});
+
+test('connects from the signed-out panel and shows why it failed', async () => {
+  sendExtensionRequest.mockImplementation(async ({ type }: { type: string }) =>
+    type === 'connect' ? { ok: false, error: 'Connecting did not finish.' } : { ok: true, session: null },
+  );
+  render(
+    <ExtensionQueryProvider>
+      <ExtensionPanel />
+    </ExtensionQueryProvider>,
+  );
+
+  await screen.findByText('Connect your account');
+  fireEvent.click(screen.getByRole('button', { name: 'Continue with Google' }));
+
+  expect((await screen.findByRole('alert')).textContent).toBe('Connecting did not finish.');
+  expect(sendExtensionRequest).toHaveBeenCalledWith({ type: 'connect' });
 });
