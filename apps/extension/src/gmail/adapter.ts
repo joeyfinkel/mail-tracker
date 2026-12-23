@@ -3,6 +3,7 @@
  * Class names are Gmail's own and do not change with the display language.
  */
 const COMPOSE_BODY = '[role="textbox"][contenteditable="true"]';
+const MESSAGE_BODY = '[g_editable="true"]';
 const COMPOSE_CONTAINER = '.M9, [role="dialog"]';
 const SEND_BUTTON = '.aoO';
 const TOOLBAR_ROW = '.btC';
@@ -11,9 +12,27 @@ function readEmail(element: Element) {
   return element.getAttribute('email') ?? element.getAttribute('data-hovercard-id');
 }
 
-/** Finds the editable body of every open draft, including inline replies. */
+/**
+ * Finds the message body of every open draft, including inline replies.
+ * A draft can hold other text boxes, such as Gmail's AI prompt, so each draft yields at most one body.
+ */
 export function findComposeBodies(root: ParentNode = document) {
-  return Array.from(root.querySelectorAll<HTMLElement>(COMPOSE_BODY)).filter((body) => body.closest(COMPOSE_CONTAINER));
+  const drafts = new Map<Element, HTMLElement[]>();
+
+  for (const textbox of root.querySelectorAll<HTMLElement>(COMPOSE_BODY)) {
+    const container = textbox.closest(COMPOSE_CONTAINER);
+
+    if (container) {
+      drafts.set(container, [...(drafts.get(container) ?? []), textbox]);
+    }
+  }
+
+  return Array.from(drafts.values()).flatMap((textboxes) => {
+    const body = textboxes.find((textbox) => textbox.matches(MESSAGE_BODY)) ?? (textboxes.length === 1 ? textboxes[0] : undefined);
+
+    // With several unmarked boxes there is no safe choice, and a pixel in the wrong one would never be sent.
+    return body ? [body] : [];
+  });
 }
 
 /** Reads the draft when it is needed, because recipients and subject change while the owner writes. */

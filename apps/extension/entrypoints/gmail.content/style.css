@@ -23,6 +23,7 @@ body {
   border-radius: 6px;
   bottom: calc(100% + 6px);
   color: #fff;
+  font-family: "Google Sans", Roboto, system-ui, sans-serif;
   font-size: 12px;
   left: 0;
   line-height: 1.4;
