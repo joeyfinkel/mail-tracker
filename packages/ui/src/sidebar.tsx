@@ -176,7 +176,14 @@ export function SidebarMenuItem({ className, ...props }: React.ComponentProps<'l
 }
 
 /** Pass a link to `render` to navigate. The tooltip names the button while the sidebar only shows icons. */
-export function SidebarMenuButton({ className, tooltip, ...props }: React.ComponentProps<typeof TooltipTrigger> & { tooltip: string }) {
+export function SidebarMenuButton({
+  className,
+  tooltip,
+  type = 'button',
+  // The tooltip trigger always sets `type="button"`, which would stop a submit button from sending its form.
+  render = <button type={type} />,
+  ...props
+}: React.ComponentProps<typeof TooltipTrigger> & { tooltip: string }) {
   const { isMobile, isOpen } = useSidebar();
 
   return (
@@ -187,6 +194,7 @@ export function SidebarMenuButton({ className, tooltip, ...props }: React.Compon
           className,
         )}
         data-slot="sidebar-menu-button"
+        render={render}
         {...props}
       />
       <TooltipContent className="rounded-md bg-ink-deep px-2.5 py-1.5 text-xs font-medium text-white" side="right">
