@@ -11,7 +11,6 @@ import {
   SidebarTrigger,
 } from '@inkling/ui/sidebar';
 import { Link } from '@tanstack/react-router';
-import { Activity, AtSign, ChartNoAxesCombined, Inbox, Search, Settings } from 'lucide-react';
 
 import { appLabel } from '../../../app-label';
 import { AccountMenu } from '../-components/account-menu';
@@ -24,7 +23,9 @@ import {
   DashboardSidebar,
 } from '../-components/layout';
 import { NavigationLink } from '../-components/navigation-link';
-import { SearchLink } from '../-components/search-link';
+import { SearchCommand } from '../-components/search-command';
+import { SettingsLink } from '../-components/settings-link';
+import { resourceIcons } from './resource-icons';
 
 export const { createResourceConfig, createResourceLayout, createResourceLinks, resources, Shell } = defineResourceLayout.withLayout({
   resources: ['overview', 'activity', 'followUps', 'trackers', 'search', 'settings'],
@@ -70,7 +71,7 @@ export const { createResourceConfig, createResourceLayout, createResourceLinks, 
                 <SidebarMenu>
                   {group.links.map((item) => (
                     <NavigationLink
-                      icon={navigationIcons[item.resource]}
+                      icon={resourceIcons[item.resource]}
                       isExact={item.resource === 'overview'}
                       key={item.resource}
                       label={item.label}
@@ -94,7 +95,8 @@ export const { createResourceConfig, createResourceLayout, createResourceLinks, 
               <Logo className="size-7" label={appLabel} />
               Inkling
             </Link>
-            <SearchLink />
+            <SearchCommand />
+            <SettingsLink />
           </composables.Header>
           {children}
         </composables.Content>
@@ -132,6 +134,7 @@ export const { createResourceConfig, createResourceLayout, createResourceLinks, 
   },
 });
 
+/** Search and Settings open from the header instead. */
 export const dashboardNavigation = createResourceLinks.withGroups([
   {
     links: {
@@ -139,22 +142,6 @@ export const dashboardNavigation = createResourceLinks.withGroups([
       activity: { label: 'Activity' },
       followUps: { label: 'Follow-ups' },
       trackers: { label: 'Trackers' },
-      search: { label: 'Search' },
-    },
-  },
-  {
-    label: 'Workspace',
-    links: {
-      settings: { label: 'Settings' },
     },
   },
 ]);
-
-const navigationIcons = {
-  overview: ChartNoAxesCombined,
-  activity: Activity,
-  followUps: Inbox,
-  trackers: AtSign,
-  search: Search,
-  settings: Settings,
-} as const;
