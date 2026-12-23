@@ -1,14 +1,14 @@
 import { ErrorState } from '../../-components/error-state';
 import { LoadingState } from '../../-components/loading-state';
-import { ResourcePlaceholder } from '../../-components/resource-placeholder';
 import { createResourceConfig, createResourceLayout } from '../../-utils/layout';
+import { WaitingConversations } from './waiting-conversations';
 
 const FollowUpsPage = Object.assign(
   createResourceLayout({
     resource: 'followUps',
     name: 'FollowUpsPage',
     title: 'Follow-ups',
-    description: 'Messages that need your attention, prioritized by timing and engagement.',
+    description: 'Conversations from the last 30 days where someone owes a reply.',
   }),
   { Error: ErrorState, Loading: LoadingState },
 );
@@ -16,7 +16,7 @@ const FollowUpsPage = Object.assign(
 export const followUpsConfig = createResourceConfig.forResource('followUps', {
   component: (
     <FollowUpsPage>
-      <ResourcePlaceholder />
+      <WaitingConversations />
     </FollowUpsPage>
   ),
   pendingComponent: (

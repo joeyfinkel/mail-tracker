@@ -1,14 +1,14 @@
 import { ErrorState } from '../../-components/error-state';
 import { LoadingState } from '../../-components/loading-state';
-import { ResourcePlaceholder } from '../../-components/resource-placeholder';
 import { createResourceConfig, createResourceLayout } from '../../-utils/layout';
+import { Mailboxes } from './mailboxes';
 
 const SettingsPage = Object.assign(
   createResourceLayout({
     resource: 'settings',
     name: 'SettingsPage',
     title: 'Settings',
-    description: 'Manage connected Google accounts, browser extensions, and privacy preferences.',
+    description: 'Choose which Gmail accounts Inkling follows.',
   }),
   { Error: ErrorState, Loading: LoadingState },
 );
@@ -16,7 +16,7 @@ const SettingsPage = Object.assign(
 export const settingsConfig = createResourceConfig.forResource('settings', {
   component: (
     <SettingsPage>
-      <ResourcePlaceholder />
+      <Mailboxes />
     </SettingsPage>
   ),
   pendingComponent: (
