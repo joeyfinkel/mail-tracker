@@ -32,7 +32,7 @@ export function DashboardHeader({ children }: { children?: React.ReactNode }) {
 }
 
 export function DashboardResourceLayout({ children }: { children?: React.ReactNode }) {
-  return <main className="space-y-6 p-5 lg:p-8">{children}</main>;
+  return <main className="space-y-5 p-4 md:space-y-6 md:p-6 lg:p-8">{children}</main>;
 }
 
 export function DashboardResourceHeading({ children }: { children?: React.ReactNode }) {

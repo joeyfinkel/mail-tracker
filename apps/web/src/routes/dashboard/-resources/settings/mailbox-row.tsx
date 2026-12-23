@@ -23,7 +23,7 @@ export function MailboxRow({ mailbox }: { mailbox: Mailbox }) {
 
   return (
     <li className="flex flex-wrap items-center gap-4 p-5">
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 flex-1 max-sm:basis-full">
         <p className="flex items-center gap-2 text-sm font-medium">
           <AccountDot email={mailbox.email} />
           <span className="truncate">{mailbox.email}</span>
