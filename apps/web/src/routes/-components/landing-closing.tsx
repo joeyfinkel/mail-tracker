@@ -1,5 +1,6 @@
 import { InkDrop } from './ink-drop';
 import { LandingActions } from './landing-actions';
+import { LegalLinks } from './legal-links';
 
 export function LandingClosing() {
   return (
@@ -9,7 +10,8 @@ export function LandingClosing() {
         Stop wondering if they read it
       </h2>
       <LandingActions className="mt-8" />
-      <p className="mt-20 text-sm text-white/70">Inkling. The people and emails on this page are examples.</p>
+      <p className="mt-20 mb-3 text-sm text-white/70">The people and emails on this page are examples.</p>
+      <LegalLinks />
     </footer>
   );
 }
