@@ -7,6 +7,8 @@ const MESSAGE_BODY = '[g_editable="true"]';
 const COMPOSE_CONTAINER = '.M9, [role="dialog"]';
 const SEND_BUTTON = '.aoO';
 const TOOLBAR_ROW = '.btC';
+const ACCOUNT_BUTTON = 'a[href*="accounts.google.com/SignOutOptions"]';
+const EMAIL = /[^\s()<>:]+@[^\s()<>:]+\.[^\s()<>:]+/g;
 
 function readEmail(element: Element) {
   return element.getAttribute('email') ?? element.getAttribute('data-hovercard-id');
@@ -33,6 +35,14 @@ export function findComposeBodies(root: ParentNode = document) {
     // With several unmarked boxes there is no safe choice, and a pixel in the wrong one would never be sent.
     return body ? [body] : [];
   });
+}
+
+/** Finds which Gmail account this tab shows. Draft windows have no account button, but every title ends with the address. */
+export function readAccountEmail() {
+  const label = document.querySelector(ACCOUNT_BUTTON)?.getAttribute('aria-label') ?? '';
+
+  // A subject in the title can contain an address too, so only the last one is the account.
+  return (label.match(EMAIL) ?? document.title.match(EMAIL))?.at(-1);
 }
 
 /** Reads the draft when it is needed, because recipients and subject change while the owner writes. */

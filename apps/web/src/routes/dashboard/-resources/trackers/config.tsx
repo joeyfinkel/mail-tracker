@@ -1,3 +1,4 @@
+import { AccountFilter } from '../../-components/account-filter';
 import { ErrorState } from '../../-components/error-state';
 import { LoadingState } from '../../-components/loading-state';
 
@@ -10,6 +11,7 @@ const TrackersPage = Object.assign(
     name: 'TrackersPage',
     title: 'Trackers',
     description: 'Every email you have added a tracker to, with its counted opens and clicks.',
+    filters: <AccountFilter />,
   }),
   { Error: ErrorState, Loading: LoadingState },
 );

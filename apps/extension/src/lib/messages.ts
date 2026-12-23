@@ -12,7 +12,7 @@ export type ExtensionRequest =
   | { type: 'disconnect' }
   | { type: 'get-session' }
   | { type: 'open-dashboard' }
-  | { type: 'create-tracker'; recipientEmails: string[]; subject?: string };
+  | { type: 'create-tracker'; recipientEmails: string[]; senderEmail?: string | undefined; subject?: string };
 
 export type ExtensionResponse =
   | { ok: true; session: ExtensionSession | null }

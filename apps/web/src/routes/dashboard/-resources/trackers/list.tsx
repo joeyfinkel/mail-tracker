@@ -3,10 +3,11 @@ import { useSuspenseInfiniteQuery } from '@tanstack/react-query';
 import { trackersQuery } from '../../../../queries/trackers';
 import { EmptyState } from '../../-components/empty-state';
 import { LoadMore } from '../../-components/load-more';
+import { useAccount } from '../../-utils/use-account';
 import { TrackerRow } from './tracker-row';
 
 export function TrackerList() {
-  const { data, fetchNextPage, hasNextPage, isFetchingNextPage } = useSuspenseInfiniteQuery(trackersQuery);
+  const { data, fetchNextPage, hasNextPage, isFetchingNextPage } = useSuspenseInfiniteQuery(trackersQuery(useAccount()));
   const trackers = data.pages.flatMap((page) => page.items);
 
   return (
@@ -17,6 +18,7 @@ export function TrackerList() {
             <thead className="border-b text-xs text-muted-foreground">
               <tr>
                 <th className="px-5 py-3 font-medium">Email</th>
+                <th className="px-5 py-3 font-medium">Account</th>
                 <th className="px-5 py-3 text-right font-medium">Opens</th>
                 <th className="px-5 py-3 text-right font-medium">Clicks</th>
                 <th className="px-5 py-3 text-right font-medium">Created</th>

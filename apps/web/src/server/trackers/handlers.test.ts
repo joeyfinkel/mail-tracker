@@ -3,6 +3,8 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest'
 
 import { createTestDatabase } from '../../test/database';
 
+import { readAccounts } from '../accounts';
+
 import { createSession, findSession } from '../auth/session';
 
 import type { Database } from '../db/client';
@@ -54,12 +56,18 @@ function readToken(url: string) {
   return new URL(url).pathname.split('/')[2] ?? '';
 }
 
-function addTracker({ createdAt = new Date(Date.now() - DAY_MS), links = [] as string[], ownerId = 'owner', subject = 'Hello' } = {}) {
+function addTracker({
+  createdAt = new Date(Date.now() - DAY_MS),
+  links = [] as string[],
+  ownerId = 'owner',
+  senderEmail = 'me@example.com',
+  subject = 'Hello',
+} = {}) {
   return createTracker(database, {
     appOrigin,
     now: createdAt,
     ownerId,
-    tracker: { links, recipientEmails: ['maya@example.com'], subject },
+    tracker: { links, recipientEmails: ['maya@example.com'], senderEmail, subject },
   });
 }
 
@@ -73,7 +81,7 @@ describe('creating a tracker', () => {
   test('lets the extension create one and returns its public URLs', async () => {
     const token = await createSession(database, 'owner', 'extension');
     const response = await postTracker(
-      { recipientEmails: ['Maya@Example.com'], subject: 'Hi', links: ['https://example.com/a?b=1'] },
+      { recipientEmails: ['Maya@Example.com'], senderEmail: 'Me@Example.com', subject: 'Hi', links: ['https://example.com/a?b=1'] },
       { authorization: `Bearer ${token}` },
     );
     const body = (await response.json()) as { links: Array<{ trackedUrl: string }>; pixelUrl: string };
@@ -81,7 +89,9 @@ describe('creating a tracker', () => {
     expect(response.status).toBe(201);
     expect(body.pixelUrl).toMatch(/^https:\/\/mail\.example\.com\/t\/[\w-]{43}\/pixel\.gif$/);
     expect(body.links[0]?.trackedUrl).toMatch(/^https:\/\/mail\.example\.com\/t\/[\w-]{43}\/click$/);
-    expect(await database.select().from(trackers)).toMatchObject([{ recipientEmails: ['maya@example.com'], subject: 'Hi' }]);
+    expect(await database.select().from(trackers)).toMatchObject([
+      { recipientEmails: ['maya@example.com'], senderEmail: 'me@example.com', subject: 'Hi' },
+    ]);
   });
 
   test('requires a session', async () => {
@@ -137,7 +147,7 @@ describe('recording visits', () => {
       await recordOpen(database, readToken(pixelUrl), recipientVisit, new Date(start + delay));
     }
 
-    const { items } = await readActivity(database, 'owner', null);
+    const { items } = await readActivity(database, { ownerId: 'owner' }, null);
 
     expect(items.map((event) => event.classification)).toEqual(['counted', 'duplicate', 'counted']);
   });
@@ -158,7 +168,7 @@ describe('reading engagement', () => {
     await recordClick(database, readToken(clicked.links[0]?.trackedUrl ?? ''), recipientVisit, new Date(createdAt.getTime() + 180_000));
     await recordOpen(database, readToken(scanned.pixelUrl), scanner, now);
 
-    const overview = await readOverview(database, 'owner', now);
+    const overview = await readOverview(database, { ownerId: 'owner' }, now);
 
     expect(overview).toMatchObject({ medianFirstOpenMs: 120_000, quietCount: 2, trackedCount: 3 });
     expect(overview.openRate).toBeCloseTo(2 / 3);
@@ -167,8 +177,27 @@ describe('reading engagement', () => {
     expect(overview.quietTrackers.map((tracker) => tracker.subject)).toEqual(['Quiet', 'Old']);
   });
 
+  test('can be limited to the account an email was sent from', async () => {
+    const work = await addTracker({ senderEmail: 'work@example.com', subject: 'Work' });
+    const personal = await addTracker({ subject: 'Personal' });
+
+    await addTracker({ ownerId: 'other', senderEmail: 'work@example.com' });
+    await recordOpen(database, readToken(work.pixelUrl), recipientVisit);
+    await recordOpen(database, readToken(personal.pixelUrl), recipientVisit);
+
+    const scope = { account: 'work@example.com', ownerId: 'owner' };
+    const everything = await readOverview(database, { ownerId: 'owner' });
+
+    expect((await readTrackers(database, scope, null)).items).toMatchObject([{ senderEmail: 'work@example.com', subject: 'Work' }]);
+    expect((await readActivity(database, scope, null)).items).toMatchObject([{ senderEmail: 'work@example.com', subject: 'Work' }]);
+    expect(await readOverview(database, scope)).toMatchObject({ openRate: 1, recentEvents: [{ subject: 'Work' }], trackedCount: 1 });
+    expect(everything.trackedCount).toBe(2);
+    expect(everything.accounts.map((account) => account.email).sort()).toEqual(['me@example.com', 'work@example.com']);
+    expect(await readAccounts(database, 'owner')).toEqual(['me@example.com', 'work@example.com']);
+  });
+
   test('reports no rates before anything is tracked', async () => {
-    expect(await readOverview(database, 'owner')).toMatchObject({
+    expect(await readOverview(database, { ownerId: 'owner' })).toMatchObject({
       clickRate: null,
       medianFirstOpenMs: null,
       openRate: null,
@@ -183,8 +212,8 @@ describe('reading engagement', () => {
       await addTracker({ createdAt });
     }
 
-    const first = await readTrackers(database, 'owner', null);
-    const second = await readTrackers(database, 'owner', first.nextCursor);
+    const first = await readTrackers(database, { ownerId: 'owner' }, null);
+    const second = await readTrackers(database, { ownerId: 'owner' }, first.nextCursor);
     const ids = new Set([...first.items, ...second.items].map((tracker) => tracker.id));
 
     expect([first.items.length, second.items.length, ids.size, second.nextCursor]).toEqual([25, 5, 30, null]);
@@ -239,8 +268,8 @@ describe('deleting a tracker', () => {
     await recordOpen(database, readToken(kept.pixelUrl), recipientVisit);
     await deleteTracker(database, { ownerId: 'owner', trackerId: deleted.trackerId });
 
-    expect((await readTrackers(database, 'owner', null)).items).toMatchObject([{ opens: 1, subject: 'Kept' }]);
-    expect((await readActivity(database, 'owner', null)).items).toHaveLength(1);
+    expect((await readTrackers(database, { ownerId: 'owner' }, null)).items).toMatchObject([{ opens: 1, subject: 'Kept' }]);
+    expect((await readActivity(database, { ownerId: 'owner' }, null)).items).toHaveLength(1);
     expect(await database.select().from(trackerLinks)).toHaveLength(0);
   });
 

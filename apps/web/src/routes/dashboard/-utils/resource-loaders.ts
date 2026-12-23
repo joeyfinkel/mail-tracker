@@ -8,9 +8,9 @@ import { createResourceLinks } from './layout';
 
 /** Loads each resource's data before its page renders. */
 export const resourceLoaders = createResourceLinks.createResourceMap({
-  activity: (queryClient: QueryClient) => queryClient.ensureInfiniteQueryData(activityQuery),
-  followUps: (queryClient: QueryClient) =>
-    Promise.all([queryClient.ensureQueryData(mailboxesQuery), queryClient.ensureQueryData(waitingQuery)]),
+  activity: (queryClient: QueryClient, account?: string) => queryClient.ensureInfiniteQueryData(activityQuery(account)),
+  followUps: (queryClient: QueryClient, account?: string) =>
+    Promise.all([queryClient.ensureQueryData(mailboxesQuery), queryClient.ensureQueryData(waitingQuery(account))]),
   settings: (queryClient: QueryClient) => queryClient.ensureQueryData(mailboxesQuery),
-  trackers: (queryClient: QueryClient) => queryClient.ensureInfiniteQueryData(trackersQuery),
+  trackers: (queryClient: QueryClient, account?: string) => queryClient.ensureInfiniteQueryData(trackersQuery(account)),
 });

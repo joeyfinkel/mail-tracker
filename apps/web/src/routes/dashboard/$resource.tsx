@@ -14,9 +14,10 @@ const searchSchema = z.object({ mailbox: z.enum(['connected', 'failed', 'permiss
 
 export const Route = createFileRoute('/dashboard/$resource')({
   validateSearch: searchSchema,
-  loader: async ({ context, params }) => {
+  loaderDeps: ({ search }) => ({ account: search.account }),
+  loader: async ({ context, deps, params }) => {
     if (resourceLoaders.isValidResource(params.resource)) {
-      await resourceLoaders.get(params.resource)(context.queryClient);
+      await resourceLoaders.get(params.resource)(context.queryClient, deps.account);
     }
   },
   component: () => <ResourcePage state="component" />,

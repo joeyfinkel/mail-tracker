@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, test } from 'vitest';
 
-import { findComposeBodies, hasTrackerPixel, insertTrackerPixel, placeBesideSend, readCompose } from './adapter';
+import { findComposeBodies, hasTrackerPixel, insertTrackerPixel, placeBesideSend, readAccountEmail, readCompose } from './adapter';
 
 function createDraft(attributes: string) {
   return `
@@ -31,6 +31,22 @@ beforeEach(() => {
 describe('Gmail adapter', () => {
   test('reads recipients and subject without picking up people in the message', () => {
     expect(readCompose(getBody())).toEqual({ recipientEmails: ['person@example.com'], subject: 'Quarterly update' });
+  });
+
+  test('reads the account from the account button, or else from the end of the title', () => {
+    document.title = 'Ask maya@example.com - me@example.com - Example Mail';
+
+    expect(readAccountEmail()).toBe('me@example.com');
+
+    document.body.innerHTML =
+      '<a href="https://accounts.google.com/SignOutOptions?hl=en" aria-label="Google Account: Me  \n(work@example.com)"></a>';
+
+    expect(readAccountEmail()).toBe('work@example.com');
+
+    document.body.innerHTML = '';
+    document.title = 'Gmail';
+
+    expect(readAccountEmail()).toBeUndefined();
   });
 
   test('finds new messages and inline replies', () => {

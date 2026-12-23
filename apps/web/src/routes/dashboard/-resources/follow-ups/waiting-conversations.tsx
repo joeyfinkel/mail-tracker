@@ -3,17 +3,19 @@ import { Link } from '@tanstack/react-router';
 
 import { mailboxesQuery, waitingQuery } from '../../../../queries/mailboxes';
 import { EmptyState } from '../../-components/empty-state';
+import { useAccount } from '../../-utils/use-account';
 import { ConversationList } from './conversation-list';
 
 export function WaitingConversations() {
+  const account = useAccount();
   const { data: mailboxes } = useSuspenseQuery(mailboxesQuery);
-  const { data: waiting } = useSuspenseQuery(waitingQuery);
+  const { data: waiting } = useSuspenseQuery(waitingQuery(account));
 
   if (mailboxes.length === 0) {
     return (
       <div className="rounded-xl border bg-background">
         <EmptyState title="Connect a Gmail account first">
-          <Link className="font-medium text-primary hover:underline" params={{ resource: 'settings' }} to="/dashboard/$resource">
+          <Link className="font-medium text-primary underline underline-offset-2" params={{ resource: 'settings' }} to="/dashboard/$resource">
             Open Settings
           </Link>{' '}
           to choose the accounts Inkling follows.
@@ -22,8 +24,20 @@ export function WaitingConversations() {
     );
   }
 
-  const isImporting = mailboxes.some((mailbox) => mailbox.status === 'importing');
-  const interrupted = mailboxes.filter((mailbox) => mailbox.status === 'failing' || mailbox.status === 'reauthorize');
+  const shown = mailboxes.filter((mailbox) => !account || mailbox.email === account);
+
+  if (shown.length === 0) {
+    return (
+      <div className="rounded-xl border bg-background">
+        <EmptyState title="This account is not connected">
+          Inkling knows it from tracked emails only. Connect it in Settings to see its conversations.
+        </EmptyState>
+      </div>
+    );
+  }
+
+  const isImporting = shown.some((mailbox) => mailbox.status === 'importing');
+  const interrupted = shown.filter((mailbox) => mailbox.status === 'failing' || mailbox.status === 'reauthorize');
 
   return (
     <>
@@ -33,7 +47,7 @@ export function WaitingConversations() {
       {interrupted.length > 0 ? (
         <p className="text-sm" role="alert">
           These lists may be out of date for {interrupted.map((mailbox) => mailbox.email).join(', ')}.{' '}
-          <Link className="font-medium text-primary hover:underline" params={{ resource: 'settings' }} to="/dashboard/$resource">
+          <Link className="font-medium text-primary underline underline-offset-2" params={{ resource: 'settings' }} to="/dashboard/$resource">
             Check Settings
           </Link>
         </p>

@@ -2,6 +2,8 @@ import { type SQL, and, asc, count, desc, eq, exists, gt, gte, lt, not, or } fro
 
 import { alias } from 'drizzle-orm/sqlite-core';
 
+import type { AccountScope } from '../account-scope';
+
 import type { Database } from '../db/client';
 
 import { dismissals, mailboxes, messages } from '../db/schema';
@@ -14,7 +16,7 @@ export const WAITING_DAYS = 30;
 /** People need time to answer, so a sent message only counts as waiting after this long. */
 export const REPLY_GRACE_DAYS = 2;
 
-export async function readWaiting(database: Database, ownerId: string, now = new Date()) {
+export async function readWaiting(database: Database, { account, ownerId }: AccountScope, now = new Date()) {
   const later = alias(messages, 'later');
   // Whoever did not send the last real message is the one being waited on.
   const isLatest = not(
@@ -48,6 +50,7 @@ export async function readWaiting(database: Database, ownerId: string, now = new
   async function readDirection(direction: 'inbound' | 'outbound', order: SQL, before?: Date) {
     const condition = and(
       eq(mailboxes.ownerId, ownerId),
+      account ? eq(mailboxes.email, account) : undefined,
       eq(messages.expectsReply, true),
       eq(messages.direction, direction),
       gte(messages.sentAt, new Date(now.getTime() - WAITING_DAYS * DAY_MS)),

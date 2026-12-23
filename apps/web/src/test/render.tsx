@@ -6,9 +6,10 @@ import { render } from '@testing-library/react';
 export async function renderPage(
   page: React.ReactNode,
   queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } }),
+  path = '/',
 ) {
   const router = createRouter({
-    history: createMemoryHistory(),
+    history: createMemoryHistory({ initialEntries: [path] }),
     routeTree: createRootRoute({
       component: () => <QueryClientProvider client={queryClient}>{page}</QueryClientProvider>,
     }),

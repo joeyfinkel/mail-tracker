@@ -1,9 +1,10 @@
-import { fireEvent, screen } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
 import { describe, expect, test } from 'vitest';
 
+import { accountsQuery } from '../../../queries/accounts';
 import { type Mailbox, type Waiting, mailboxesQuery, waitingQuery } from '../../../queries/mailboxes';
 import { type ActivityEvent, type Overview, activityQuery, overviewQuery, trackersQuery } from '../../../queries/trackers';
-import { createSeededQueryClient, renderPage } from '../../../test/render';
+import { createSeededQueryClient as createQueryClient, renderPage as renderWithClient } from '../../../test/render';
 import { overviewPageConfig } from '../-resources/overview/config';
 import { dashboardPageConfig } from './page-config';
 
@@ -14,11 +15,13 @@ const event: ActivityEvent = {
   linkUrl: null,
   occurredAt: new Date(),
   recipientEmails: ['maya@example.com'],
+  senderEmail: 'me@example.com',
   subject: 'Contract details',
   type: 'open',
 };
 
 const emptyOverview: Overview = {
+  accounts: [],
   clickRate: null,
   medianFirstOpenMs: null,
   openRate: null,
@@ -51,6 +54,17 @@ const waiting: Waiting = {
   },
 };
 
+const accounts = { data: ['me@example.com', 'work@example.com'], queryKey: accountsQuery.queryKey };
+
+/** Every page needs the account list, which the dashboard route loads first. */
+function createSeededQueryClient(entries: Parameters<typeof createQueryClient>[0]) {
+  return createQueryClient([accounts, ...entries]);
+}
+
+function renderPage(page: React.ReactNode, queryClient = createSeededQueryClient([]), path?: string) {
+  return renderWithClient(page, queryClient, path);
+}
+
 function createPage(items: unknown[]) {
   return { pageParams: [null], pages: [{ items, nextCursor: null }] };
 }
@@ -75,7 +89,7 @@ describe('dashboard pages', () => {
   });
 
   test('explains why an event was left out of the metrics', async () => {
-    const queryClient = createSeededQueryClient([{ data: createPage([event]), queryKey: activityQuery.queryKey }]);
+    const queryClient = createSeededQueryClient([{ data: createPage([event]), queryKey: activityQuery().queryKey }]);
 
     await renderPage(dashboardPageConfig.getComponent({ resource: 'activity' }), queryClient);
 
@@ -84,7 +98,7 @@ describe('dashboard pages', () => {
   });
 
   test('tells a new owner how to create a tracker', async () => {
-    const queryClient = createSeededQueryClient([{ data: createPage([]), queryKey: trackersQuery.queryKey }]);
+    const queryClient = createSeededQueryClient([{ data: createPage([]), queryKey: trackersQuery().queryKey }]);
 
     await renderPage(dashboardPageConfig.getComponent({ resource: 'trackers' }), queryClient);
 
@@ -93,7 +107,7 @@ describe('dashboard pages', () => {
 
   test('shows real overview numbers in labeled regions', async () => {
     const overview: Overview = { ...emptyOverview, clickRate: 0, openRate: 0.5, recentEvents: [event], trackedCount: 2 };
-    const queryClient = createSeededQueryClient([{ data: overview, queryKey: overviewQuery.queryKey }]);
+    const queryClient = createSeededQueryClient([{ data: overview, queryKey: overviewQuery().queryKey }]);
 
     await renderPage(overviewPageConfig.getComponent({ resource: 'overview' }), queryClient);
 
@@ -105,7 +119,7 @@ describe('dashboard pages', () => {
   test('links a waiting conversation to the right Gmail account', async () => {
     const queryClient = createSeededQueryClient([
       { data: [mailbox], queryKey: mailboxesQuery.queryKey },
-      { data: waiting, queryKey: waitingQuery.queryKey },
+      { data: waiting, queryKey: waitingQuery().queryKey },
     ]);
 
     await renderPage(dashboardPageConfig.getComponent({ resource: 'followUps' }), queryClient);
@@ -120,7 +134,7 @@ describe('dashboard pages', () => {
   test('sends an owner without a mailbox to Settings', async () => {
     const queryClient = createSeededQueryClient([
       { data: [], queryKey: mailboxesQuery.queryKey },
-      { data: { ...waiting, onOwner: { items: [], total: 0 } }, queryKey: waitingQuery.queryKey },
+      { data: { ...waiting, onOwner: { items: [], total: 0 } }, queryKey: waitingQuery().queryKey },
     ]);
 
     await renderPage(dashboardPageConfig.getComponent({ resource: 'followUps' }), queryClient);
@@ -157,9 +171,10 @@ describe('dashboard pages', () => {
       createdAt: new Date(),
       opens: 2,
       recipientEmails: ['maya@example.com'],
+      senderEmail: 'me@example.com',
       subject: 'Contract details',
     };
-    const queryClient = createSeededQueryClient([{ data: createPage([tracker]), queryKey: trackersQuery.queryKey }]);
+    const queryClient = createSeededQueryClient([{ data: createPage([tracker]), queryKey: trackersQuery().queryKey }]);
 
     await renderPage(dashboardPageConfig.getComponent({ resource: 'trackers' }), queryClient);
     fireEvent.click(screen.getByRole('button', { name: 'Delete the tracker for Contract details' }));
@@ -167,5 +182,54 @@ describe('dashboard pages', () => {
     expect(screen.getByRole('button', { name: 'Delete tracker' })).toBeDefined();
     fireEvent.click(screen.getByRole('button', { name: 'Keep' }));
     expect(screen.getByRole('button', { name: 'Delete the tracker for Contract details' })).toBeDefined();
+  });
+
+  test('names the account of every event and tracker', async () => {
+    const sent = { ...event, id: 'event-2', senderEmail: null };
+    const queryClient = createSeededQueryClient([{ data: createPage([event, sent]), queryKey: activityQuery().queryKey }]);
+
+    await renderPage(dashboardPageConfig.getComponent({ resource: 'activity' }), queryClient);
+
+    const [first, second] = screen.getAllByRole('listitem');
+
+    expect(first?.textContent).toContain('Account: me@example.com');
+    expect(second?.textContent).toContain('Unknown account');
+  });
+
+  test('reads the account filter from the URL', async () => {
+    const queryClient = createSeededQueryClient([
+      { data: createPage([event]), queryKey: activityQuery().queryKey },
+      {
+        data: createPage([{ ...event, senderEmail: 'work@example.com', subject: 'Work only' }]),
+        queryKey: activityQuery('work@example.com').queryKey,
+      },
+    ]);
+
+    await renderPage(dashboardPageConfig.getComponent({ resource: 'activity' }), queryClient, '/?account=work%40example.com');
+
+    const filter = within(screen.getByRole('navigation', { name: 'Filter by account' }));
+
+    expect(screen.getByText('Work only')).toBeDefined();
+    expect(screen.queryByText('Contract details')).toBeNull();
+    expect(filter.getByRole('link', { name: 'work@example.com' }).getAttribute('aria-current')).toBe('page');
+    expect(filter.getByRole('link', { name: 'All accounts' }).getAttribute('aria-current')).toBeNull();
+    expect(filter.getByRole('link', { name: 'me@example.com' }).getAttribute('href')).toBe('/?account=me%40example.com');
+    expect(filter.getByRole('link', { name: 'All accounts' }).getAttribute('href')).toBe('/');
+  });
+
+  test('compares accounts only when there is more than one', async () => {
+    const performance = { clickRate: 0, medianFirstOpenMs: null, openRate: 0.5, trackedCount: 2 };
+    const overview: Overview = {
+      ...emptyOverview,
+      accounts: [
+        { ...performance, email: 'me@example.com' },
+        { ...performance, email: 'work@example.com' },
+      ],
+    };
+    const queryClient = createSeededQueryClient([{ data: overview, queryKey: overviewQuery().queryKey }]);
+
+    await renderPage(overviewPageConfig.getComponent({ resource: 'overview' }), queryClient);
+
+    expect(within(screen.getByRole('region', { name: 'Performance by account' })).getAllByRole('row')).toHaveLength(3);
   });
 });

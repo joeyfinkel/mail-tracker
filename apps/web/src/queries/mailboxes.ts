@@ -12,6 +12,8 @@ import { disconnectMailbox, dismissConversation, readMailboxes } from '../server
 
 import { readWaiting } from '../server/mailboxes/waiting';
 
+import { accountSchema } from './accounts';
+
 const IMPORT_REFRESH_MS = 5_000;
 
 const getMailboxes = createServerFn({ method: 'GET' })
@@ -20,7 +22,8 @@ const getMailboxes = createServerFn({ method: 'GET' })
 
 const getWaiting = createServerFn({ method: 'GET' })
   .middleware([ownerMiddleware])
-  .handler(({ context }) => readWaiting(context.database, context.ownerId));
+  .validator(accountSchema)
+  .handler(({ context, data }) => readWaiting(context.database, { account: data.account, ownerId: context.ownerId }));
 
 export const disconnect = createServerFn({ method: 'POST' })
   .middleware([ownerMiddleware])
@@ -44,7 +47,9 @@ export const mailboxesQuery = queryOptions({
   refetchInterval: (query) => (query.state.data?.some((mailbox) => mailbox.status === 'importing') ? IMPORT_REFRESH_MS : false),
 });
 
-export const waitingQuery = queryOptions({
-  queryKey: ['mailboxes', 'waiting'],
-  queryFn: () => getWaiting(),
-});
+export function waitingQuery(account?: string) {
+  return queryOptions({
+    queryKey: ['mailboxes', 'waiting', { account }],
+    queryFn: () => getWaiting({ data: { account } }),
+  });
+}

@@ -1,5 +1,7 @@
 import { type SQL, and, count, desc, eq, gte, isNull, lt, min, or, sql } from 'drizzle-orm';
 
+import type { AccountScope } from '../account-scope';
+
 import type { Database } from '../db/client';
 
 import { trackerEvents, trackerLinks, trackers } from '../db/schema';
@@ -33,6 +35,10 @@ function paginate<Row extends { id: string }>(rows: Row[], getTime: (row: Row) =
   };
 }
 
+function isInScope({ account, ownerId }: AccountScope) {
+  return and(eq(trackers.ownerId, ownerId), account ? eq(trackers.senderEmail, account) : undefined);
+}
+
 const isCounted = eq(trackerEvents.classification, 'counted');
 
 function summarizeEngagement(database: Database) {
@@ -59,6 +65,7 @@ function selectEvents(database: Database, condition: SQL | undefined, limit: num
       linkUrl: trackerLinks.url,
       occurredAt: trackerEvents.occurredAt,
       recipientEmails: trackers.recipientEmails,
+      senderEmail: trackers.senderEmail,
       subject: trackers.subject,
       type: trackerEvents.type,
     })
@@ -70,7 +77,7 @@ function selectEvents(database: Database, condition: SQL | undefined, limit: num
     .limit(limit);
 }
 
-export async function readActivity(database: Database, ownerId: string, cursorValue: string | null) {
+export async function readActivity(database: Database, scope: AccountScope, cursorValue: string | null) {
   const cursor = decodeCursor(cursorValue);
   const isAfterCursor = cursor
     ? or(
@@ -78,12 +85,12 @@ export async function readActivity(database: Database, ownerId: string, cursorVa
         and(eq(trackerEvents.occurredAt, new Date(cursor.time)), lt(trackerEvents.id, cursor.id)),
       )
     : undefined;
-  const rows = await selectEvents(database, and(eq(trackers.ownerId, ownerId), isAfterCursor), PAGE_SIZE + 1);
+  const rows = await selectEvents(database, and(isInScope(scope), isAfterCursor), PAGE_SIZE + 1);
 
   return paginate(rows, (event) => event.occurredAt);
 }
 
-export async function readTrackers(database: Database, ownerId: string, cursorValue: string | null) {
+export async function readTrackers(database: Database, scope: AccountScope, cursorValue: string | null) {
   const cursor = decodeCursor(cursorValue);
   const engagement = summarizeEngagement(database);
   const rows = await database
@@ -93,13 +100,14 @@ export async function readTrackers(database: Database, ownerId: string, cursorVa
       createdAt: trackers.createdAt,
       opens: sql<number>`coalesce(${engagement.opens}, 0)`,
       recipientEmails: trackers.recipientEmails,
+      senderEmail: trackers.senderEmail,
       subject: trackers.subject,
     })
     .from(trackers)
     .leftJoin(engagement, eq(engagement.trackerId, trackers.id))
     .where(
       and(
-        eq(trackers.ownerId, ownerId),
+        isInScope(scope),
         cursor
           ? or(
               lt(trackers.createdAt, new Date(cursor.time)),
@@ -126,13 +134,33 @@ function findMedian(values: number[]) {
   return sorted.length % 2 === 0 ? ((sorted[middle - 1] ?? upper) + upper) / 2 : upper;
 }
 
-export async function readOverview(database: Database, ownerId: string, now = new Date()) {
+type TrackerPerformance = { clicks: number | null; createdAt: Date; firstOpenedAt: Date | null };
+
+function summarizePerformance(sent: TrackerPerformance[]) {
+  const opened = sent.filter((tracker) => tracker.firstOpenedAt !== null);
+  const clicked = sent.filter((tracker) => (tracker.clicks ?? 0) > 0);
+  const total = sent.length;
+
+  return {
+    clickRate: total > 0 ? clicked.length / total : null,
+    medianFirstOpenMs: findMedian(opened.map((tracker) => Number(tracker.firstOpenedAt) - tracker.createdAt.getTime())),
+    openRate: total > 0 ? opened.length / total : null,
+    trackedCount: total,
+  };
+}
+
+export async function readOverview(database: Database, scope: AccountScope, now = new Date()) {
   const engagement = summarizeEngagement(database);
-  const isOwned = eq(trackers.ownerId, ownerId);
+  const isOwned = isInScope(scope);
   const isQuiet = and(isOwned, isNull(engagement.trackerId), lt(trackers.createdAt, new Date(now.getTime() - QUIET_AFTER_DAYS * DAY_MS)));
   const [recentTrackers, recentEvents, quietTrackers, [quiet]] = await Promise.all([
     database
-      .select({ clicks: engagement.clicks, createdAt: trackers.createdAt, firstOpenedAt: engagement.firstOpenedAt })
+      .select({
+        clicks: engagement.clicks,
+        createdAt: trackers.createdAt,
+        firstOpenedAt: engagement.firstOpenedAt,
+        senderEmail: trackers.senderEmail,
+      })
       .from(trackers)
       .leftJoin(engagement, eq(engagement.trackerId, trackers.id))
       .where(and(isOwned, gte(trackers.createdAt, new Date(now.getTime() - OVERVIEW_DAYS * DAY_MS)))),
@@ -142,6 +170,7 @@ export async function readOverview(database: Database, ownerId: string, now = ne
         id: trackers.id,
         createdAt: trackers.createdAt,
         recipientEmails: trackers.recipientEmails,
+        senderEmail: trackers.senderEmail,
         subject: trackers.subject,
       })
       .from(trackers)
@@ -151,17 +180,15 @@ export async function readOverview(database: Database, ownerId: string, now = ne
       .limit(OVERVIEW_LIST_SIZE),
     database.select({ total: count() }).from(trackers).leftJoin(engagement, eq(engagement.trackerId, trackers.id)).where(isQuiet),
   ]);
-  const opened = recentTrackers.filter((tracker) => tracker.firstOpenedAt !== null);
-  const clicked = recentTrackers.filter((tracker) => (tracker.clicks ?? 0) > 0);
-  const total = recentTrackers.length;
+  const senders = Array.from(new Set(recentTrackers.map((tracker) => tracker.senderEmail)));
 
   return {
-    clickRate: total > 0 ? clicked.length / total : null,
-    medianFirstOpenMs: findMedian(opened.map((tracker) => Number(tracker.firstOpenedAt) - tracker.createdAt.getTime())),
-    openRate: total > 0 ? opened.length / total : null,
+    ...summarizePerformance(recentTrackers),
+    accounts: senders
+      .map((email) => ({ email, ...summarizePerformance(recentTrackers.filter((tracker) => tracker.senderEmail === email)) }))
+      .sort((left, right) => right.trackedCount - left.trackedCount),
     quietCount: quiet?.total ?? 0,
     quietTrackers,
     recentEvents,
-    trackedCount: total,
   };
 }
