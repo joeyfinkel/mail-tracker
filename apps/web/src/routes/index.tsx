@@ -1,13 +1,26 @@
-import { Logo } from '@inkling/ui/logo';
 import { createFileRoute } from '@tanstack/react-router';
 
-import { appLabel } from '../app-label';
-import { LandingActions } from './-components/landing-actions';
-import { LoginError } from './-components/login-error';
+import { LandingClosing } from './-components/landing-closing';
+import { LandingCompose } from './-components/landing-compose';
+import { LandingFollowUps } from './-components/landing-follow-ups';
+import { LandingHero } from './-components/landing-hero';
+import { LandingTrust } from './-components/landing-trust';
 import { landingSearchSchema } from './-utils/login-error';
+
+const title = 'Inkling: know when your email gets opened';
+const description = 'See when your emails are opened and who still owes a reply, across all your Gmail accounts.';
 
 export const Route = createFileRoute('/')({
   validateSearch: landingSearchSchema,
+  head: () => ({
+    meta: [
+      { title },
+      { name: 'description', content: description },
+      { property: 'og:title', content: title },
+      { property: 'og:description', content: description },
+      { property: 'og:type', content: 'website' },
+    ],
+  }),
   component: Home,
 });
 
@@ -15,18 +28,14 @@ function Home() {
   const { error } = Route.useSearch();
 
   return (
-    <main className="grid min-h-screen place-items-center px-6 py-16">
-      <section className="w-full max-w-md space-y-6 rounded-2xl border bg-card p-8 text-center shadow-sm">
-        <div className="space-y-2">
-          <Logo className="mx-auto mb-4 size-16" label={appLabel} />
-          <h1 className="text-3xl font-semibold tracking-tight">Inkling</h1>
-          <p className="text-muted-foreground">Track email follow-ups and engagement across your accounts.</p>
-        </div>
-
-        {error ? <LoginError reason={error} /> : null}
-
-        <LandingActions />
-      </section>
-    </main>
+    <div className="bg-white text-ink">
+      <LandingHero error={error} />
+      <main>
+        <LandingCompose />
+        <LandingFollowUps />
+        <LandingTrust />
+      </main>
+      <LandingClosing />
+    </div>
   );
 }

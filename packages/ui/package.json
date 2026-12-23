@@ -8,6 +8,7 @@
     "./icon-label": "./src/icon-label.ts",
     "./logo": "./src/logo.tsx",
     "./logo-mark": "./src/logo-mark.tsx",
+    "./theme.css": "./src/theme.css",
     "./utils": "./src/utils.ts"
   },
   "scripts": {

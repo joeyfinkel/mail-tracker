@@ -43,6 +43,9 @@ importers:
 
   apps/extension:
     dependencies:
+      '@fontsource-variable/manrope':
+        specifier: ^5.3.2
+        version: 5.3.2
       '@inkling/ui':
         specifier: workspace:*
         version: link:../../packages/ui
@@ -98,6 +101,9 @@ importers:
 
   apps/web:
     dependencies:
+      '@fontsource-variable/manrope':
+        specifier: ^5.3.2
+        version: 5.3.2
       '@inkling/ui':
         specifier: workspace:*
         version: link:../../packages/ui
@@ -1156,6 +1162,9 @@ packages:
 
   '@floating-ui/utils@0.2.12':
     resolution: {integrity: sha512-HpCo8tmWzLVad5s2d19EhAz5zqrrQ6s69qd6moPMQvkOuSwDT1YgRfWSVuc4ennqrgv3OHppiOGMQ7oC13yIww==}
+
+  '@fontsource-variable/manrope@5.3.2':
+    resolution: {integrity: sha512-j5bkPIJfdCdwLbeqxTn+/eCWEA5MYDC47nQTQI55OaXT6JfjjeHZpSkFpVsEVHaZC9DU63RITWnw0UDoro6raw==}
 
   '@humanfs/core@0.19.2':
     resolution: {integrity: sha512-UhXNm+CFMWcbChXywFwkmhqjs3PRCmcSa/hfBgLIb7oQ5HNb1wS0icWsGtSAUNgefHeI+eBrA8I1fxmbHsGdvA==}
@@ -5436,6 +5445,8 @@ snapshots:
       '@floating-ui/utils': 0.2.12
 
   '@floating-ui/utils@0.2.12': {}
+
+  '@fontsource-variable/manrope@5.3.2': {}
 
   '@humanfs/core@0.19.2':
     dependencies:

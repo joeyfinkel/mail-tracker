@@ -21,9 +21,10 @@
     "deploy": "pnpm run build && pnpm run db:migrate:remote && wrangler deploy"
   },
   "dependencies": {
+    "@fontsource-variable/manrope": "^5.3.2",
+    "@inkling/ui": "workspace:*",
     "@jfdevelops/react-layout": "^4.1.0",
     "@jfdevelops/react-layout-adapter-zod": "^1.0.0",
-    "@inkling/ui": "workspace:*",
     "@tailwindcss/vite": "^4.1.18",
     "@tanstack/query-db-collection": "^1.5.2",
     "@tanstack/react-db": "1.0.0-rc.1.5",

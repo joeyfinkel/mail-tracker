@@ -1,4 +1,7 @@
+@import "@fontsource-variable/manrope";
+
 .panel {
+  font-family: "Manrope Variable", system-ui, sans-serif;
   display: grid;
   gap: 18px;
   padding: 20px;
@@ -17,10 +20,22 @@
 
 .panel__header p,
 .panel__content p {
-  color: #666;
+  color: var(--muted-foreground);
   font-size: 13px;
   line-height: 1.45;
   margin: 3px 0 0;
+}
+
+.panel__header {
+  align-items: center;
+  background: var(--ink);
+  color: #fff;
+  margin: -20px -20px 0;
+  padding: 16px 20px;
+}
+
+.panel__header p {
+  color: var(--sidebar-muted-foreground);
 }
 
 .panel__logo {
@@ -31,13 +46,13 @@
 
 .panel__content {
   background: #fff;
-  border: 1px solid #e7e7e7;
+  border: 1px solid var(--border);
   border-radius: 10px;
   padding: 14px;
 }
 
 .status-dot {
-  background: #a3a3a3;
+  background: var(--drop);
   border-radius: 999px;
   flex: 0 0 auto;
   height: 8px;

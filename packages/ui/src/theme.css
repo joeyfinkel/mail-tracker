@@ -1,0 +1,34 @@
+/* Inkling's colors, shared by the site and the extension. The first four come from the logo. */
+:root {
+  --ink: #1d2466;
+  --ink-deep: #141a4d;
+  --drop: #8fa2ff;
+  --drop-bright: #5a70f5;
+
+  --background: #fff;
+  --foreground: var(--ink);
+  --card: #fff;
+  --card-foreground: var(--ink);
+  --popover: #fff;
+  --popover-foreground: var(--ink);
+  --primary: var(--ink);
+  --primary-foreground: #fff;
+  --secondary: #e8ebff;
+  --secondary-foreground: var(--ink);
+  --muted: #f4f5ff;
+  --muted-foreground: #596091;
+  --accent: #e8ebff;
+  --accent-foreground: var(--ink);
+  --destructive: #c0262d;
+  --destructive-foreground: #c0262d;
+  --border: #dce0f5;
+  --input: #dce0f5;
+  --ring: var(--drop-bright);
+  --sidebar: var(--ink);
+  --sidebar-foreground: #fff;
+  --sidebar-muted-foreground: #c3caf5;
+  --sidebar-accent: var(--drop);
+  --sidebar-accent-foreground: var(--ink);
+  --sidebar-border: #363e85;
+  --radius: 0.625rem;
+}
