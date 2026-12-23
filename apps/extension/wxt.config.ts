@@ -15,7 +15,13 @@ export default defineConfig({
       }
     },
   },
-  manifest: () => ({
+  zip: {
+    name: 'inkling',
+    // Mozilla rebuilds the extension from this. Only what the build needs is listed, so nothing private can slip in.
+    sourcesRoot: '../..',
+    includeSources: ['package.json', 'pnpm-lock.yaml', 'pnpm-workspace.yaml', 'apps/extension/**', 'brand/svg/**', 'packages/**'],
+  },
+  manifest: ({ browser }) => ({
     name: 'Inkling',
     description: 'Track email activity and view context without leaving Gmail.',
     permissions: ['identity', 'storage'],
@@ -23,14 +29,16 @@ export default defineConfig({
     action: {
       default_title: 'Open Inkling',
     },
-    browser_specific_settings: {
-      gecko: {
-        id: 'extension@mailinkling.com',
-        strict_min_version: '140.0',
-        data_collection_permissions: {
-          required: ['personalCommunications', 'personallyIdentifyingInfo'],
+    ...(browser === 'firefox' && {
+      browser_specific_settings: {
+        gecko: {
+          id: 'extension@mailinkling.com',
+          strict_min_version: '140.0',
+          data_collection_permissions: {
+            required: ['personalCommunications', 'personallyIdentifyingInfo', 'websiteContent'],
+          },
         },
       },
-    },
+    }),
   }),
 });
