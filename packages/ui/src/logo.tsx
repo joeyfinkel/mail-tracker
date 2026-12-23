@@ -24,8 +24,7 @@ export function Logo({ label, ...props }: LogoProps) {
             fontSize={labelStyle.fontSize}
             fontWeight="800"
             textAnchor="middle"
-            x="32"
-            y={labelStyle.textY}
+            transform={labelStyle.textTransform}
           >
             {label}
           </text>

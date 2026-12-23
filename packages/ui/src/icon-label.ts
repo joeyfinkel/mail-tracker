@@ -1,7 +1,7 @@
-const MAX_FONT_SIZE = 21;
-const TEXT_WIDTH = 54;
+const MAX_FONT_SIZE = 11;
+const TEXT_WIDTH = 32;
 
-/** The shapes of a label across the bottom of a 64 by 64 icon. The rounded corners follow the icon's tile. */
+/** The shapes of a diagonal ribbon across the top right corner of a 64 by 64 icon. */
 export function getIconLabel(label: string) {
   return {
     background: '#FFB020',
@@ -9,8 +9,8 @@ export function getIconLabel(label: string) {
     fontFamily: 'Manrope, system-ui, Helvetica, Arial, sans-serif',
     // Capital letters are roughly three quarters as wide as the font size.
     fontSize: Math.min(MAX_FONT_SIZE, TEXT_WIDTH / (label.length * 0.75)),
-    path: 'M0 41H64V49A15 15 0 0 1 49 64H15A15 15 0 0 1 0 49Z',
-    textY: 52.5,
+    path: 'M26 0H43L64 21V38Z',
+    textTransform: 'translate(49.25 14.75) rotate(45)',
   };
 }
 
@@ -30,8 +30,8 @@ export function addIconLabel(svg: string, label: string | undefined) {
     throw new Error('The icon needs a viewBox that starts at 0 0');
   }
 
-  const { background, color, fontFamily, fontSize, path, textY } = getIconLabel(label);
-  const text = `<text x="32" y="${textY}" dy=".36em" text-anchor="middle" font-family="${fontFamily}" font-size="${fontSize}" font-weight="800" fill="${color}">${escapeXml(label)}</text>`;
+  const { background, color, fontFamily, fontSize, path, textTransform } = getIconLabel(label);
+  const text = `<text transform="${textTransform}" dy=".36em" text-anchor="middle" font-family="${fontFamily}" font-size="${fontSize}" font-weight="800" fill="${color}">${escapeXml(label)}</text>`;
 
   return svg.replace('</svg>', `<g transform="scale(${size / 64})"><path d="${path}" fill="${background}"/>${text}</g></svg>`);
 }
