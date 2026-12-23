@@ -6,7 +6,7 @@ Chrome and Firefox builds of the popup, side panel and Gmail panel.
 
 Run `pnpm build`, then load `.output/chrome-mv3` or `.output/firefox-mv3` as an unpacked extension.
 
-Builds talk to `https://mail-tracker.localhost`. For production, set `WXT_APP_ORIGIN` to the deployed origin, without a trailing slash, when building.
+Builds talk to `https://mail-tracker.dev.jfdevelops.com`. For production, set `WXT_APP_ORIGIN` to the deployed origin, without a trailing slash, when building.
 
 ## Connect
 

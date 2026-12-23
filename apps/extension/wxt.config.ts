@@ -6,7 +6,7 @@ export default defineConfig({
     name: 'Mail Tracker',
     description: 'Track email activity and view context without leaving Gmail.',
     permissions: ['identity', 'storage'],
-    host_permissions: ['https://mail.google.com/*', `${process.env.WXT_APP_ORIGIN ?? 'https://mail-tracker.localhost'}/*`],
+    host_permissions: ['https://mail.google.com/*', `${process.env.WXT_APP_ORIGIN ?? 'https://mail-tracker.dev.jfdevelops.com'}/*`],
     action: {
       default_title: 'Open Mail Tracker',
     },
