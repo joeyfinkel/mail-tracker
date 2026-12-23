@@ -1,3 +1,4 @@
+import { AccountFilter } from '../../-components/account-filter';
 import { ErrorState } from '../../-components/error-state';
 import { LoadingState } from '../../-components/loading-state';
 import { createResourceConfig, createResourceLayout } from '../../-utils/layout';
@@ -9,6 +10,7 @@ const FollowUpsPage = Object.assign(
     name: 'FollowUpsPage',
     title: 'Follow-ups',
     description: 'Conversations from the last 30 days where someone owes a reply.',
+    filters: <AccountFilter />,
   }),
   { Error: ErrorState, Loading: LoadingState },
 );

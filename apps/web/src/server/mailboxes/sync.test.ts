@@ -350,12 +350,12 @@ describe('waiting conversations', () => {
 
     await syncMailbox(createContext(gmail.fetcher), id);
 
-    const waiting = await readWaiting(database, 'owner');
+    const waiting = await readWaiting(database, { ownerId: 'owner' });
 
     expect(waiting.onOwner.items.map((item) => item.threadId)).toEqual(['auto', 'answered']);
     expect(waiting.onOthers.items).toMatchObject([{ mailboxEmail: 'me@example.com', threadId: 'asked', toEmails: ['maya@example.com'] }]);
     expect(waiting.onOwner.total).toBe(2);
-    expect(await readWaiting(database, 'someone-else')).toMatchObject({ onOwner: { total: 0 }, onOthers: { total: 0 } });
+    expect(await readWaiting(database, { ownerId: 'someone-else' })).toMatchObject({ onOwner: { total: 0 }, onOthers: { total: 0 } });
   });
 
   test('combine every connected account and name the one that received the message', async () => {
@@ -365,10 +365,14 @@ describe('waiting conversations', () => {
     await syncMailbox(createContext(personal.fetcher), await connect());
     await syncMailbox(createContext(work.fetcher), await connect({ email: 'work@example.com', subject: 'google-2' }));
 
-    const { onOwner } = await readWaiting(database, 'owner');
+    const { onOwner } = await readWaiting(database, { ownerId: 'owner' });
 
     // Both accounts use the same message and thread IDs, which must not mix them up.
     expect(onOwner.items.map((item) => item.mailboxEmail)).toEqual(['me@example.com', 'work@example.com']);
+
+    const filtered = await readWaiting(database, { account: 'work@example.com', ownerId: 'owner' });
+
+    expect(filtered.onOwner).toMatchObject({ items: [{ mailboxEmail: 'work@example.com' }], total: 1 });
   });
 
   test('return after a dismissal once a newer message arrives', async () => {
@@ -377,17 +381,17 @@ describe('waiting conversations', () => {
 
     await syncMailbox(createContext(gmail.fetcher), mailboxId);
 
-    const [item] = (await readWaiting(database, 'owner')).onOwner.items;
+    const [item] = (await readWaiting(database, { ownerId: 'owner' })).onOwner.items;
 
     await dismissConversation(database, { mailboxId, ownerId: 'owner', threadId: 't1', through: item?.sentAt ?? new Date(0) });
 
-    expect((await readWaiting(database, 'owner')).onOwner.total).toBe(0);
+    expect((await readWaiting(database, { ownerId: 'owner' })).onOwner.total).toBe(0);
 
     gmail.stored = { ...gmail.stored, m2: fromMaya('t1', 1) };
     gmail.history = () => Response.json({ historyId: '200', history: [{ id: '150', messagesAdded: [{ message: { id: 'm2' } }] }] });
     await syncMailbox(createContext(gmail.fetcher), mailboxId);
 
-    expect((await readWaiting(database, 'owner')).onOwner.total).toBe(1);
+    expect((await readWaiting(database, { ownerId: 'owner' })).onOwner.total).toBe(1);
     await expect(
       dismissConversation(database, { mailboxId, ownerId: 'someone-else', threadId: 't1', through: new Date() }),
     ).rejects.toThrow();

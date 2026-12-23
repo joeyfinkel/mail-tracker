@@ -59,7 +59,7 @@ async function createTracker(request: Extract<ExtensionRequest, { type: 'create-
     method: 'POST',
     headers: { ...createAuthorizationHeader(session), 'Content-Type': 'application/json' },
     credentials: 'omit',
-    body: JSON.stringify({ recipientEmails: request.recipientEmails, subject: request.subject }),
+    body: JSON.stringify({ recipientEmails: request.recipientEmails, senderEmail: request.senderEmail, subject: request.subject }),
   });
 
   if (response.status === 401) {

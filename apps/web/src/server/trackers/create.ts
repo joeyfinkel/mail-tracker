@@ -11,6 +11,7 @@ const linkUrl = z.url({ protocol: /^https?$/ }).max(2048);
 export const createTrackerSchema = z.object({
   links: z.array(linkUrl).max(20).default([]),
   recipientEmails: z.array(z.email().toLowerCase()).min(1).max(100),
+  senderEmail: z.email().toLowerCase().optional(),
   subject: z.string().trim().max(998).optional(),
 });
 
@@ -34,6 +35,7 @@ export async function createTracker(database: Database, { appOrigin, now = new D
     id: trackerId,
     ownerId,
     publicToken,
+    senderEmail: tracker.senderEmail ?? null,
     subject: tracker.subject || null,
     recipientEmails: Array.from(new Set(tracker.recipientEmails)),
     createdAt: now,

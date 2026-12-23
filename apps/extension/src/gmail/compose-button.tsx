@@ -2,7 +2,7 @@ import { Button } from '@inkling/ui/button';
 import { LogoMark } from '@inkling/ui/logo-mark';
 import { useState } from 'react';
 
-import { hasTrackerPixel, insertTrackerPixel, readCompose } from '@/src/gmail/adapter';
+import { hasTrackerPixel, insertTrackerPixel, readAccountEmail, readCompose } from '@/src/gmail/adapter';
 import { sendExtensionRequest } from '@/src/lib/runtime';
 
 export function ComposeButton({ body }: { body: HTMLElement }) {
@@ -24,7 +24,7 @@ export function ComposeButton({ body }: { body: HTMLElement }) {
     setIsCreating(true);
 
     try {
-      const response = await sendExtensionRequest({ type: 'create-tracker', ...compose });
+      const response = await sendExtensionRequest({ type: 'create-tracker', ...compose, senderEmail: readAccountEmail() });
 
       if (!response.ok) {
         setError(response.error);

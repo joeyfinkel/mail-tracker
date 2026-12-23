@@ -31,6 +31,8 @@ export const trackers = sqliteTable(
       .references(() => owners.id, { onDelete: 'cascade' }),
     publicToken: text('public_token').notNull().unique(),
     subject: text('subject'),
+    // The Gmail account the email was sent from. Unknown for trackers made before this was recorded.
+    senderEmail: text('sender_email'),
     recipientEmails: text('recipient_emails', { mode: 'json' }).$type<string[]>().notNull(),
     createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
   },

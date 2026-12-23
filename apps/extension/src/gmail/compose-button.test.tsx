@@ -23,6 +23,7 @@ function renderDraft(recipient = '<span email="maya@example.com"></span>') {
 }
 
 beforeEach(() => {
+  document.title = 'Inbox - me@example.com - Gmail';
   sendExtensionRequest.mockReset();
 });
 
@@ -39,7 +40,12 @@ test('tracks its own draft and then shows that it is tracked', async () => {
 
   expect((await screen.findByRole<HTMLButtonElement>('button', { name: 'This email is tracked' })).disabled).toBe(true);
   expect(body.querySelector('img')?.src).toBe(pixelUrl);
-  expect(sendExtensionRequest).toHaveBeenCalledWith({ type: 'create-tracker', recipientEmails: ['maya@example.com'], subject: undefined });
+  expect(sendExtensionRequest).toHaveBeenCalledWith({
+    type: 'create-tracker',
+    recipientEmails: ['maya@example.com'],
+    senderEmail: 'me@example.com',
+    subject: undefined,
+  });
 });
 
 test('asks for a recipient before creating anything', () => {

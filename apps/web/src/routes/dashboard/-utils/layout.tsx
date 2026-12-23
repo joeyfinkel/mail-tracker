@@ -20,6 +20,7 @@ export const { createResourceConfig, createResourceLayout, createResourceLinks, 
   options: {
     title: reactNode(),
     description: reactNode().optional(),
+    filters: reactNode().optional(),
   },
   shell: {
     composables: (create) => ({
@@ -87,6 +88,7 @@ export const { createResourceConfig, createResourceLayout, createResourceLinks, 
       include: {
         title: true,
         description: 'optional',
+        filters: 'optional',
       },
     },
     composables: (create) => ({
@@ -99,11 +101,12 @@ export const { createResourceConfig, createResourceLayout, createResourceLinks, 
         wrapWith: DashboardResourceHeading,
       }),
     }),
-    render: ({ children, description, title }, { composables }) => (
+    render: ({ children, description, filters, title }, { composables }) => (
       <composables.ResourceLayout>
         <composables.ResourceHeading>
           <h1 className="text-3xl font-extrabold tracking-[-0.03em]">{title}</h1>
           {description ? <p className="mt-2 max-w-2xl text-muted-foreground">{description}</p> : null}
+          {filters}
         </composables.ResourceHeading>
         {children}
       </composables.ResourceLayout>

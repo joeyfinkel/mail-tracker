@@ -1,3 +1,4 @@
+import { AccountFilter } from '../../-components/account-filter';
 import { ErrorState } from '../../-components/error-state';
 import { LoadingState } from '../../-components/loading-state';
 import { createResourceConfig, createResourceLayout } from '../../-utils/layout';
@@ -9,6 +10,7 @@ const OverviewPage = Object.assign(
     name: 'OverviewPage',
     title: 'Your mail at a glance',
     description: 'Engagement with the emails you tracked in the last 30 days.',
+    filters: <AccountFilter />,
   }),
   { Error: ErrorState, Loading: LoadingState },
 );

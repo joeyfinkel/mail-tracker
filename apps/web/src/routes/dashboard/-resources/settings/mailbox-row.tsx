@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 
 import { type Mailbox, disconnect } from '../../../../queries/mailboxes';
+import { AccountDot } from '../../-components/account-dot';
 import { RelativeTime } from '../../-components/relative-time';
 
 const statusLabels: Record<Mailbox['status'], string> = {
@@ -23,7 +24,10 @@ export function MailboxRow({ mailbox }: { mailbox: Mailbox }) {
   return (
     <li className="flex flex-wrap items-center gap-4 p-5">
       <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-medium">{mailbox.email}</p>
+        <p className="flex items-center gap-2 text-sm font-medium">
+          <AccountDot email={mailbox.email} />
+          <span className="truncate">{mailbox.email}</span>
+        </p>
         <p className="mt-1 text-sm text-muted-foreground">
           {statusLabels[mailbox.status]} · {mailbox.messageCount.toLocaleString('en')} messages
           {mailbox.syncedAt ? (

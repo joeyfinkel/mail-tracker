@@ -1,7 +1,8 @@
 import { Button } from '@inkling/ui/button';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
-import { type WaitingConversation, dismiss, waitingQuery } from '../../../../queries/mailboxes';
+import { type WaitingConversation, dismiss } from '../../../../queries/mailboxes';
+import { AccountBadge } from '../../-components/account-badge';
 import { RelativeTime } from '../../-components/relative-time';
 import { formatRecipients } from '../../-utils/format';
 
@@ -19,21 +20,23 @@ export function ConversationRow({ conversation }: { conversation: WaitingConvers
       : `To ${formatRecipients(conversation.toEmails)}`;
   const dismissal = useMutation({
     mutationFn: () => dismiss({ data: { mailboxId, threadId, through: sentAt } }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: waitingQuery.queryKey }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['mailboxes', 'waiting'] }),
   });
 
   return (
-    <li className="p-5">
+    <li className="px-5 py-3">
       <div className="flex items-center justify-between gap-4">
-        <p className="truncate text-sm font-medium">{person}</p>
+        <p className="truncate text-sm font-semibold">{person}</p>
         <RelativeTime date={sentAt} />
       </div>
-      <a className="mt-1 block truncate text-sm hover:underline" href={getGmailUrl(conversation)} rel="noreferrer" target="_blank">
+      <a className="mt-0.5 block truncate text-sm hover:underline" href={getGmailUrl(conversation)} rel="noreferrer" target="_blank">
         {subject}
       </a>
-      {conversation.snippet ? <p className="mt-1 truncate text-sm text-muted-foreground">{conversation.snippet}</p> : null}
-      <div className="mt-3 flex items-center justify-between gap-4">
-        <p className="truncate text-xs text-muted-foreground">{conversation.mailboxEmail}</p>
+      {conversation.snippet ? <p className="mt-0.5 truncate text-xs text-muted-foreground">{conversation.snippet}</p> : null}
+      <div className="mt-2 flex items-center justify-between gap-4">
+        <div className="min-w-0">
+          <AccountBadge email={conversation.mailboxEmail} />
+        </div>
         <Button
           aria-label={`Dismiss ${subject}`}
           disabled={dismissal.isPending}

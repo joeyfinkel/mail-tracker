@@ -4,14 +4,15 @@ import { activityQuery } from '../../../../queries/trackers';
 import { EmptyState } from '../../-components/empty-state';
 import { EventRow } from '../../-components/event-row';
 import { LoadMore } from '../../-components/load-more';
+import { useAccount } from '../../-utils/use-account';
 
 export function ActivityList() {
-  const { data, fetchNextPage, hasNextPage, isFetchingNextPage } = useSuspenseInfiniteQuery(activityQuery);
+  const { data, fetchNextPage, hasNextPage, isFetchingNextPage } = useSuspenseInfiniteQuery(activityQuery(useAccount()));
   const events = data.pages.flatMap((page) => page.items);
 
   return (
     <>
-      <section aria-label="Tracker activity" className="rounded-xl border bg-background">
+      <section aria-label="Tracker activity" className="@container rounded-xl border bg-background">
         {events.length > 0 ? (
           <ul className="divide-y">
             {events.map((event) => (
