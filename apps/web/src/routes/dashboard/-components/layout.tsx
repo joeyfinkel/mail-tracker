@@ -1,17 +1,34 @@
+import { Sidebar, SidebarInset, SidebarProvider } from '@inkling/ui/sidebar';
+import { getRouteApi } from '@tanstack/react-router';
+
+import { saveIsSidebarOpen } from '../-utils/sidebar-state';
+
+const dashboardRoute = getRouteApi('/dashboard');
+
 export function DashboardLayout({ children }: { children?: React.ReactNode }) {
-  return <div className="min-h-screen bg-muted text-foreground md:grid md:grid-cols-[15rem_1fr]">{children}</div>;
+  const { isSidebarOpen } = dashboardRoute.useLoaderData();
+
+  return (
+    <SidebarProvider className="bg-muted text-foreground" defaultOpen={isSidebarOpen} onOpenChange={saveIsSidebarOpen}>
+      {children}
+    </SidebarProvider>
+  );
 }
 
 export function DashboardSidebar({ children }: { children?: React.ReactNode }) {
-  return <aside className="bg-sidebar text-sidebar-foreground md:min-h-screen">{children}</aside>;
+  return <Sidebar>{children}</Sidebar>;
 }
 
 export function DashboardContent({ children }: { children?: React.ReactNode }) {
-  return <div className="min-w-0">{children}</div>;
+  return <SidebarInset>{children}</SidebarInset>;
 }
 
 export function DashboardHeader({ children }: { children?: React.ReactNode }) {
-  return <header className="flex h-16 items-center justify-between border-b bg-background px-5 lg:px-8">{children}</header>;
+  return (
+    <header className="sticky top-0 z-10 flex h-14 items-center gap-2 border-b bg-background px-3 md:h-16 md:px-4 lg:px-6">
+      {children}
+    </header>
+  );
 }
 
 export function DashboardResourceLayout({ children }: { children?: React.ReactNode }) {

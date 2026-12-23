@@ -30,6 +30,7 @@
   --sidebar-accent: var(--drop);
   --sidebar-accent-foreground: var(--ink);
   --sidebar-border: #363e85;
+  --sidebar-ring: var(--drop);
   --radius: 0.625rem;
 
   /* Tells Gmail accounts apart in lists. Chosen to differ in lightness as well as hue. */

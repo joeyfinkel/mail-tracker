@@ -75,9 +75,9 @@ function PrivacyPage() {
 
       <h3>When you visit this website</h3>
       <p>
-        Inkling uses two cookies, both needed for signing in: one lasts up to 10 minutes while you sign in, and one keeps you signed in for
-        up to 30 days. There are no advertising or analytics cookies. The extension keeps your email address and a sign-in key in your
-        browser until you disconnect it.
+        Inkling uses two cookies for signing in: one lasts up to 10 minutes while you sign in, and one keeps you signed in for up to 30
+        days. A third remembers for up to a year whether you collapsed the dashboard&apos;s sidebar. There are no advertising or analytics
+        cookies. The extension keeps your email address and a sign-in key in your browser until you disconnect it.
       </p>
       <p>
         Like most websites, Inkling keeps short-term technical logs of requests, including those for tracked emails. These can include an IP
