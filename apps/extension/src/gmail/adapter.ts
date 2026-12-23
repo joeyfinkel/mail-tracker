@@ -8,6 +8,8 @@ const COMPOSE_CONTAINER = '.M9, [role="dialog"]';
 const SEND_BUTTON = '.aoO';
 const TOOLBAR_ROW = '.btC';
 const ACCOUNT_BUTTON = 'a[href*="accounts.google.com/SignOutOptions"]';
+const CONVERSATION_SUBJECT = 'h2[data-legacy-thread-id]';
+const CONVERSATION_HEADER = '.ha';
 const EMAIL = /[^\s()<>:]+@[^\s()<>:]+\.[^\s()<>:]+/g;
 
 function readEmail(element: Element) {
@@ -45,6 +47,36 @@ export function readAccountEmail() {
   return (label.match(EMAIL) ?? document.title.match(EMAIL))?.at(-1);
 }
 
+/** Finds the subject line of every conversation Gmail has open. It can keep earlier ones hidden in the page. */
+export function findConversations(root: ParentNode = document) {
+  return Array.from(root.querySelectorAll<HTMLElement>(CONVERSATION_SUBJECT)).filter(readThreadId);
+}
+
+export function readThreadId(subject: HTMLElement) {
+  return subject.dataset.legacyThreadId;
+}
+
+/** Finds the conversation an inline reply belongs to. Separate draft windows can float above an unrelated conversation. */
+function readReplyThreadId(body: HTMLElement) {
+  if (body.closest('[role="dialog"]')) {
+    return undefined;
+  }
+
+  for (let element = body.parentElement; element; element = element.parentElement) {
+    const [subject] = findConversations(element);
+
+    if (subject) {
+      return readThreadId(subject);
+    }
+  }
+
+  return undefined;
+}
+
+export function placeBelowSubject(subject: HTMLElement, element: HTMLElement) {
+  (subject.closest(CONVERSATION_HEADER) ?? subject).after(element);
+}
+
 /** Reads the draft when it is needed, because recipients and subject change while the owner writes. */
 export function readCompose(body: HTMLElement) {
   const container = body.closest(COMPOSE_CONTAINER);
@@ -52,7 +84,7 @@ export function readCompose(body: HTMLElement) {
   const emails = fields.map(readEmail).filter((email): email is string => Boolean(email?.includes('@')));
   const subject = container?.querySelector<HTMLInputElement>('input[name="subjectbox"]')?.value;
 
-  return { recipientEmails: Array.from(new Set(emails)), subject: subject || undefined };
+  return { recipientEmails: Array.from(new Set(emails)), subject: subject || undefined, threadId: readReplyThreadId(body) };
 }
 
 /** Adds an element to the draft's toolbar beside Send, or returns false when the toolbar has not loaded or is unknown. */

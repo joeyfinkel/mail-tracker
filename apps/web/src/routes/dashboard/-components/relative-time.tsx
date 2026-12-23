@@ -1,4 +1,4 @@
-import { formatRelativeTime } from '../-utils/format';
+import { formatRelativeTime } from '@inkling/ui/format-relative-time';
 
 export function RelativeTime({ date }: { date: Date }) {
   return (

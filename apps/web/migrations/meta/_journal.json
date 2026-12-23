@@ -29,6 +29,13 @@
       "when": 1798053048195,
       "tag": "0003_tracker_sender",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1798054998670,
+      "tag": "0004_tracker_thread",
+      "breakpoints": true
     }
   ]
 }

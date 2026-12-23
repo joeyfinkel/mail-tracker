@@ -2,7 +2,7 @@ import { appOrigin } from './app-origin';
 
 import { createAuthorizationUrl, parseConnection } from './connection';
 
-import type { ExtensionRequest, ExtensionResponse } from './messages';
+import type { Conversation, ConversationReference, ExtensionRequest, ExtensionResponse } from './messages';
 
 type StoredSession = NonNullable<ReturnType<typeof parseConnection>>;
 
@@ -48,6 +48,40 @@ async function disconnect(): Promise<ExtensionResponse> {
   return { ok: true, session: null };
 }
 
+/** Calls the API as the connected owner. A session the server no longer accepts is forgotten. */
+async function fetchAsOwner(session: StoredSession, url: URL, init: RequestInit = {}) {
+  const response = await fetch(url, {
+    ...init,
+    headers: { ...createAuthorizationHeader(session), ...init.headers },
+    credentials: 'omit',
+  });
+
+  if (response.status === 401) {
+    await browser.storage.local.remove('session');
+  }
+
+  return response;
+}
+
+async function getConversation({ account, threadId }: ConversationReference): Promise<ExtensionResponse> {
+  const session = await readStoredSession();
+
+  if (!session) {
+    return { ok: true, conversation: null };
+  }
+
+  const url = new URL('/api/conversations', appOrigin);
+
+  url.searchParams.set('account', account);
+  url.searchParams.set('threadId', threadId);
+
+  const response = await fetchAsOwner(session, url);
+
+  return response.ok
+    ? { ok: true, conversation: (await response.json()) as Conversation }
+    : { ok: false, error: 'This conversation could not be read.' };
+}
+
 async function createTracker(request: Extract<ExtensionRequest, { type: 'create-tracker' }>): Promise<ExtensionResponse> {
   const session = await readStoredSession();
 
@@ -55,16 +89,18 @@ async function createTracker(request: Extract<ExtensionRequest, { type: 'create-
     return { ok: false, error: 'Connect your Google account before creating a tracker.' };
   }
 
-  const response = await fetch(new URL('/api/trackers', appOrigin), {
+  const response = await fetchAsOwner(session, new URL('/api/trackers', appOrigin), {
     method: 'POST',
-    headers: { ...createAuthorizationHeader(session), 'Content-Type': 'application/json' },
-    credentials: 'omit',
-    body: JSON.stringify({ recipientEmails: request.recipientEmails, senderEmail: request.senderEmail, subject: request.subject }),
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      recipientEmails: request.recipientEmails,
+      senderEmail: request.senderEmail,
+      subject: request.subject,
+      threadId: request.threadId,
+    }),
   });
 
   if (response.status === 401) {
-    await browser.storage.local.remove('session');
-
     return { ok: false, error: 'Your connection expired. Open the extension and connect again.' };
   }
 
@@ -84,8 +120,8 @@ async function getSession(): Promise<ExtensionResponse> {
   return { ok: true, session: session && { accountEmail: session.accountEmail } };
 }
 
-async function openDashboard(): Promise<ExtensionResponse> {
-  await browser.tabs.create({ url: `${appOrigin}/dashboard` });
+async function openDashboard(path = '/dashboard'): Promise<ExtensionResponse> {
+  await browser.tabs.create({ url: new URL(path, appOrigin).toString() });
 
   return { ok: true };
 }
@@ -99,10 +135,12 @@ export async function handleExtensionRequest(request: ExtensionRequest): Promise
         return await createTracker(request);
       case 'disconnect':
         return await disconnect();
+      case 'get-conversation':
+        return await getConversation(request);
       case 'get-session':
         return await getSession();
       case 'open-dashboard':
-        return await openDashboard();
+        return await openDashboard(request.path);
     }
   } catch {
     // The browser also rejects when the owner closes the sign-in window.

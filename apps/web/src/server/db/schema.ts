@@ -33,6 +33,8 @@ export const trackers = sqliteTable(
     subject: text('subject'),
     // The Gmail account the email was sent from. Unknown for trackers made before this was recorded.
     senderEmail: text('sender_email'),
+    // Gmail's conversation ID. Only replies have one, because a new conversation gets its ID when it is sent.
+    threadId: text('thread_id'),
     recipientEmails: text('recipient_emails', { mode: 'json' }).$type<string[]>().notNull(),
     createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
   },

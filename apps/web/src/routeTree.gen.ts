@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as DashboardRouteRouteImport } from './routes/dashboard/route'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as TermsRouteImport } from './routes/terms'
+import { Route as ApiConversationsRouteImport } from './routes/api/conversations'
 import { Route as ApiSessionRouteImport } from './routes/api/session'
 import { Route as ApiTrackersRouteImport } from './routes/api/trackers'
 import { Route as DashboardIndexRouteImport } from './routes/dashboard/index'
@@ -43,6 +44,11 @@ const PrivacyRoute = PrivacyRouteImport.update({
 const TermsRoute = TermsRouteImport.update({
   id: '/terms',
   path: '/terms',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiConversationsRoute = ApiConversationsRouteImport.update({
+  id: '/api/conversations',
+  path: '/api/conversations',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiSessionRoute = ApiSessionRouteImport.update({
@@ -107,6 +113,7 @@ export interface FileRoutesByFullPath {
   '/dashboard': typeof DashboardRouteRouteWithChildren
   '/privacy': typeof PrivacyRoute
   '/terms': typeof TermsRoute
+  '/api/conversations': typeof ApiConversationsRoute
   '/api/session': typeof ApiSessionRoute
   '/api/trackers': typeof ApiTrackersRoute
   '/dashboard/$resource': typeof DashboardResourceRoute
@@ -123,6 +130,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/privacy': typeof PrivacyRoute
   '/terms': typeof TermsRoute
+  '/api/conversations': typeof ApiConversationsRoute
   '/api/session': typeof ApiSessionRoute
   '/api/trackers': typeof ApiTrackersRoute
   '/dashboard/$resource': typeof DashboardResourceRoute
@@ -141,6 +149,7 @@ export interface FileRoutesById {
   '/dashboard': typeof DashboardRouteRouteWithChildren
   '/privacy': typeof PrivacyRoute
   '/terms': typeof TermsRoute
+  '/api/conversations': typeof ApiConversationsRoute
   '/api/session': typeof ApiSessionRoute
   '/api/trackers': typeof ApiTrackersRoute
   '/dashboard/$resource': typeof DashboardResourceRoute
@@ -160,6 +169,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/privacy'
     | '/terms'
+    | '/api/conversations'
     | '/api/session'
     | '/api/trackers'
     | '/dashboard/$resource'
@@ -176,6 +186,7 @@ export interface FileRouteTypes {
     | '/'
     | '/privacy'
     | '/terms'
+    | '/api/conversations'
     | '/api/session'
     | '/api/trackers'
     | '/dashboard/$resource'
@@ -193,6 +204,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/privacy'
     | '/terms'
+    | '/api/conversations'
     | '/api/session'
     | '/api/trackers'
     | '/dashboard/$resource'
@@ -211,6 +223,7 @@ export interface RootRouteChildren {
   DashboardRouteRoute: typeof DashboardRouteRouteWithChildren
   PrivacyRoute: typeof PrivacyRoute
   TermsRoute: typeof TermsRoute
+  ApiConversationsRoute: typeof ApiConversationsRoute
   ApiSessionRoute: typeof ApiSessionRoute
   ApiTrackersRoute: typeof ApiTrackersRoute
   ApiAuthGoogleRoute: typeof ApiAuthGoogleRoute
@@ -250,6 +263,13 @@ declare module '@tanstack/react-router' {
       path: '/terms'
       fullPath: '/terms'
       preLoaderRoute: typeof TermsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/conversations': {
+      id: '/api/conversations'
+      path: '/api/conversations'
+      fullPath: '/api/conversations'
+      preLoaderRoute: typeof ApiConversationsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/session': {
@@ -351,6 +371,7 @@ const rootRouteChildren: RootRouteChildren = {
   DashboardRouteRoute: DashboardRouteRouteWithChildren,
   PrivacyRoute: PrivacyRoute,
   TermsRoute: TermsRoute,
+  ApiConversationsRoute: ApiConversationsRoute,
   ApiSessionRoute: ApiSessionRoute,
   ApiTrackersRoute: ApiTrackersRoute,
   ApiAuthGoogleRoute: ApiAuthGoogleRoute,
