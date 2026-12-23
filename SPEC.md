@@ -1,11 +1,11 @@
-# Personal Mail Tracker — Product and Technical Specification
+# Inkling — Product and Technical Specification
 
 Status: Draft for alignment  
 Date: 2026-11-19
 
 ## 1. Product definition
 
-Personal Mail Tracker is a private, single-user application that connects multiple email accounts and turns their mail activity into one searchable, actionable dashboard. The first provider is Gmail / Google Workspace. The architecture must permit Microsoft 365 and generic IMAP providers later without leaking provider-specific concepts into the product model.
+Inkling is a private, single-user application that connects multiple email accounts and turns their mail activity into one searchable, actionable dashboard. The first provider is Gmail / Google Workspace. The architecture must permit Microsoft 365 and generic IMAP providers later without leaking provider-specific concepts into the product model.
 
 The product consists of:
 
@@ -41,7 +41,7 @@ Tracking includes both the user's mailbox activity/workload and outbound email e
 
 ### 4.1 First run
 
-1. The owner signs into Personal Mail Tracker.
+1. The owner signs into Inkling.
 2. The owner connects a Google account through OAuth.
 3. The app explains the exact requested Gmail permissions before Google consent.
 4. An initial sync begins asynchronously and reports progress.
@@ -309,7 +309,7 @@ npx @jfdevelops/cli create . \
   --formatter prettier \
   --agents all \
   --monorepo \
-  --namespace mail-tracker \
+  --namespace inkling \
   --app-name web \
   --apps-dir apps \
   --libraries-dir packages \
@@ -388,7 +388,7 @@ Complete OAuth verification readiness, production observability, recovery drills
 2. **Stored content:** approve metadata plus Gmail snippet storage, or choose metadata-only storage.
 3. **Tracking defaults:** decide whether open/click tracking is opt-in per message or enabled by default with a per-message opt-out.
 4. **Agent insertion:** decide which mail clients/agent hosts should receive the first end-to-end tracker insertion integration beyond the MCP artifact response.
-5. **Namespace:** approve package names such as `mail-tracker-core`, or choose the `@jfdevelops` scope.
+5. **Namespace:** approve package names such as `inkling-core`, or choose the `@jfdevelops` scope.
 
 ## 16. Future work
 

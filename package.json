@@ -1,12 +1,12 @@
 {
-  "name": "mail-tracker",
+  "name": "inkling",
   "private": true,
   "version": "0.0.0",
   "type": "module",
   "packageManager": "pnpm@10.33.2",
   "scripts": {
-    "dev": "pnpm --filter mail-tracker-web dev",
-    "preview": "pnpm --filter mail-tracker-web preview",
+    "dev": "pnpm --filter inkling-web dev",
+    "preview": "pnpm --filter inkling-web preview",
     "build": "vp run -r build",
     "typecheck": "vp run -r typecheck",
     "test": "vp run -r test",

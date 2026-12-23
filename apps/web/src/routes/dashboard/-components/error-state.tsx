@@ -1,4 +1,4 @@
-import { Button } from '@mail-tracker/ui/button';
+import { Button } from '@inkling/ui/button';
 import { useQueryErrorResetBoundary } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
 

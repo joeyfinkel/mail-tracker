@@ -1,8 +1,8 @@
 import { ExternalLink, MailCheck } from 'lucide-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import { Button } from '@mail-tracker/ui/button';
-import { cn } from '@mail-tracker/ui/utils';
+import { Button } from '@inkling/ui/button';
+import { cn } from '@inkling/ui/utils';
 import { sendExtensionRequest } from '@/src/lib/runtime';
 import { extensionSessionQuery } from '@/src/queries/session';
 
@@ -35,7 +35,7 @@ function ExtensionPanel({ compact = false }: ExtensionPanelProps) {
           <MailCheck size={18} />
         </span>
         <div>
-          <strong>Mail Tracker</strong>
+          <strong>Inkling</strong>
           <p>{session?.accountEmail ?? 'Not connected'}</p>
         </div>
       </header>

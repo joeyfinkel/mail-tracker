@@ -42,14 +42,14 @@ export function placeBesideSend(body: HTMLElement, element: HTMLElement) {
 
 export function hasTrackerPixel(body: HTMLElement) {
   // Gmail can wrap the address in its own image proxy when a saved draft is reopened, so match only its end.
-  return body.querySelector('img[data-mail-tracker], img[src$="/pixel.gif"]') !== null;
+  return body.querySelector('img[data-inkling], img[src$="/pixel.gif"]') !== null;
 }
 
 export function insertTrackerPixel(body: HTMLElement, pixelUrl: string) {
   const pixel = document.createElement('img');
 
   pixel.alt = '';
-  pixel.dataset.mailTracker = 'true';
+  pixel.dataset.inkling = 'true';
   pixel.height = 1;
   pixel.src = pixelUrl;
   pixel.width = 1;

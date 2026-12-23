@@ -20,7 +20,7 @@ export default defineContentScript({
       }
 
       const ui = createShadowRootUi(ctx, {
-        name: 'mail-tracker-compose',
+        name: 'inkling-compose',
         position: 'inline',
         anchor: cell,
         isolateEvents: true,

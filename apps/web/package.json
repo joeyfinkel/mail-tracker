@@ -1,19 +1,19 @@
 {
-  "name": "mail-tracker-web",
+  "name": "inkling-web",
   "private": true,
   "type": "module",
   "imports": {
     "#/*": "./src/*"
   },
   "scripts": {
-    "dev": "portless mail-tracker vite dev",
+    "dev": "portless inkling vite dev",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "wrangler d1 migrations apply DB --local",
     "db:migrate:remote": "wrangler d1 migrations apply DB --remote",
     "generate-routes": "vite build",
     "build": "vite build",
     "test": "vitest run",
-    "preview": "portless mail-tracker-preview vite preview",
+    "preview": "portless inkling-preview vite preview",
     "typecheck": "tsc --noEmit",
     "format": "biome format",
     "lint": "biome lint",
@@ -23,7 +23,7 @@
   "dependencies": {
     "@jfdevelops/react-layout": "^4.1.0",
     "@jfdevelops/react-layout-adapter-zod": "^1.0.0",
-    "@mail-tracker/ui": "workspace:*",
+    "@inkling/ui": "workspace:*",
     "@tailwindcss/vite": "^4.1.18",
     "@tanstack/query-db-collection": "^1.5.2",
     "@tanstack/react-db": "1.0.0-rc.1.5",

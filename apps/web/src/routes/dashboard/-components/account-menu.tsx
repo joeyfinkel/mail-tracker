@@ -1,4 +1,4 @@
-import { Button } from '@mail-tracker/ui/button';
+import { Button } from '@inkling/ui/button';
 import { useSuspenseQuery } from '@tanstack/react-query';
 
 import { sessionQuery } from '../../../queries/session';

@@ -1,4 +1,4 @@
-import { Button } from '@mail-tracker/ui/button';
+import { Button } from '@inkling/ui/button';
 
 type LoadMoreProps = {
   hasNextPage: boolean;
