@@ -22,9 +22,10 @@ Edit `src/server/db/schema.ts`, run `pnpm db:generate`, review the SQL in `migra
 
 ## Deploy
 
-The app is served at <https://mailinkling.com>, which `wrangler.jsonc` sets as the custom domain and `APP_ORIGIN`.
+Every push to `main` that passes CI is deployed to <https://mailinkling.com>. The job applies new migrations first and then publishes the app, so the old version briefly runs against the new database. Keep each migration compatible with the version before it: add first, and remove in a later release.
 
-1. Run `pnpm run deploy`. The first deploy creates the D1 database.
-2. Run `pnpm db:migrate:remote`.
-3. Set `OWNER_EMAIL`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` and `EXTENSION_REDIRECT_ORIGINS` with `wrangler secret put <NAME>`. Sign-in fails until they are set.
-4. Add `https://mailinkling.com/api/oauth/google/callback` to the OAuth client's redirect URIs.
+To deploy by hand, run `pnpm run deploy`.
+
+The app's secrets live in Cloudflare and survive deploys: `OWNER_EMAIL`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` and `EXTENSION_REDIRECT_ORIGINS`. Change one with `wrangler secret put <NAME>`.
+
+GitHub's `production` environment holds the `CLOUDFLARE_API_TOKEN` secret and the `CLOUDFLARE_ACCOUNT_ID` variable. Only `main` can use them.
