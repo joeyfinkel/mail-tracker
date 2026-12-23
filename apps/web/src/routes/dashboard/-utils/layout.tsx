@@ -43,11 +43,11 @@ export const { createResourceConfig, createResourceLayout, createResourceLinks, 
     render: (_props, { children, composables }) => (
       <composables.Layout>
         <composables.Sidebar>
-          <div className="flex h-16 items-center gap-3 border-b px-5">
+          <div className="flex h-16 items-center gap-3 border-b border-sidebar-border px-5">
             <Logo className="size-9 shrink-0" label={appLabel} />
             <div>
               <p className="font-semibold leading-none">Inkling</p>
-              <p className="mt-1 text-xs text-muted-foreground">Personal workspace</p>
+              <p className="mt-1 text-xs text-sidebar-muted-foreground">Personal workspace</p>
             </div>
           </div>
 
@@ -60,10 +60,7 @@ export const { createResourceConfig, createResourceLayout, createResourceLinks, 
                 return (
                   <Link
                     activeOptions={{ exact: item.resource === 'overview' }}
-                    activeProps={{
-                      className: 'bg-accent text-accent-foreground',
-                    }}
-                    className="flex shrink-0 items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
+                    className="flex shrink-0 items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-sidebar-muted-foreground transition-colors not-data-[status=active]:hover:bg-sidebar-border not-data-[status=active]:hover:text-sidebar-foreground data-[status=active]:bg-sidebar-accent data-[status=active]:text-sidebar-accent-foreground"
                     key={item.resource}
                     to={destination}
                   >
@@ -105,7 +102,7 @@ export const { createResourceConfig, createResourceLayout, createResourceLinks, 
     render: ({ children, description, title }, { composables }) => (
       <composables.ResourceLayout>
         <composables.ResourceHeading>
-          <h1 className="text-3xl font-semibold tracking-tight">{title}</h1>
+          <h1 className="text-3xl font-extrabold tracking-[-0.03em]">{title}</h1>
           {description ? <p className="mt-2 max-w-2xl text-muted-foreground">{description}</p> : null}
         </composables.ResourceHeading>
         {children}

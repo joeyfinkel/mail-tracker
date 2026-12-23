@@ -1,9 +1,9 @@
 export function DashboardLayout({ children }: { children?: React.ReactNode }) {
-  return <div className="min-h-screen bg-muted/30 text-foreground md:grid md:grid-cols-[15rem_1fr]">{children}</div>;
+  return <div className="min-h-screen bg-muted text-foreground md:grid md:grid-cols-[15rem_1fr]">{children}</div>;
 }
 
 export function DashboardSidebar({ children }: { children?: React.ReactNode }) {
-  return <aside className="border-b bg-background md:min-h-screen md:border-r md:border-b-0">{children}</aside>;
+  return <aside className="bg-sidebar text-sidebar-foreground md:min-h-screen">{children}</aside>;
 }
 
 export function DashboardContent({ children }: { children?: React.ReactNode }) {

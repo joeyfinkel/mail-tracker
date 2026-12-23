@@ -26,10 +26,10 @@ export function LandingCompose() {
           </div>
           <div className="mt-8 flex items-center gap-3 px-5 pb-6">
             <span className="rounded-full bg-ink px-6 py-2.5 text-sm font-bold text-white">Send</span>
-            <span className="grid size-12 place-items-center rounded-full bg-green-100 text-green-700 ring-4 ring-drop/40">
+            <span className="grid size-12 place-items-center rounded-full bg-drop/25 text-drop-bright ring-4 ring-drop/40">
               <LogoMark className="size-7" isFilled />
             </span>
-            <span className="text-sm font-semibold text-green-800">This email is tracked</span>
+            <span className="text-sm font-semibold text-ink">This email is tracked</span>
           </div>
         </div>
       </div>
