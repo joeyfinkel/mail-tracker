@@ -9,7 +9,7 @@ const OverviewPage = Object.assign(
     resource: 'overview',
     name: 'OverviewPage',
     title: 'Your mail at a glance',
-    description: 'Engagement with the emails you tracked in the last 30 days.',
+    description: 'What to act on, and how the emails you tracked in the last 30 days are doing.',
     filters: <AccountFilter />,
   }),
   { Error: ErrorState, Loading: LoadingState },

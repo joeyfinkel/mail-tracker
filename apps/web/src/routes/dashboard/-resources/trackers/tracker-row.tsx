@@ -14,7 +14,8 @@ export function TrackerRow({ tracker }: { tracker: Tracker }) {
   const subject = tracker.subject ?? 'No subject';
   const deletion = useMutation({
     mutationFn: () => removeTracker({ data: { trackerId: tracker.id } }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['trackers'] }),
+    onSuccess: () =>
+      Promise.all([queryClient.invalidateQueries({ queryKey: ['trackers'] }), queryClient.invalidateQueries({ queryKey: ['attention'] })]),
   });
 
   if (isConfirming) {

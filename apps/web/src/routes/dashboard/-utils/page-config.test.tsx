@@ -2,6 +2,7 @@ import { fireEvent, screen, within } from '@testing-library/react';
 import { describe, expect, test } from 'vitest';
 
 import { accountsQuery } from '../../../queries/accounts';
+import { type Attention, attentionQuery } from '../../../queries/attention';
 import { type Mailbox, type Waiting, mailboxesQuery, waitingQuery } from '../../../queries/mailboxes';
 import { type ActivityEvent, type Overview, activityQuery, overviewQuery, trackersQuery } from '../../../queries/trackers';
 import { createSeededQueryClient as createQueryClient, renderPage as renderWithClient } from '../../../test/render';
@@ -25,8 +26,6 @@ const emptyOverview: Overview = {
   clickRate: null,
   medianFirstOpenMs: null,
   openRate: null,
-  quietCount: 0,
-  quietTrackers: [],
   recentEvents: [],
   trackedCount: 0,
 };
@@ -58,7 +57,7 @@ const accounts = { data: ['me@example.com', 'work@example.com'], queryKey: accou
 
 /** Every page needs the account list, which the dashboard route loads first. */
 function createSeededQueryClient(entries: Parameters<typeof createQueryClient>[0]) {
-  return createQueryClient([accounts, ...entries]);
+  return createQueryClient([accounts, { data: { items: [], total: 0 }, queryKey: attentionQuery().queryKey }, ...entries]);
 }
 
 function renderPage(page: React.ReactNode, queryClient = createSeededQueryClient([]), path?: string) {
@@ -231,5 +230,36 @@ describe('dashboard pages', () => {
     await renderPage(overviewPageConfig.getComponent({ resource: 'overview' }), queryClient);
 
     expect(within(screen.getByRole('region', { name: 'Performance by account' })).getAllByRole('row')).toHaveLength(3);
+  });
+
+  test('ranks what needs attention and says why', async () => {
+    const attention: Attention = {
+      items: [
+        {
+          account: 'me@example.com',
+          conversation: { mailboxId: 'mailbox-1', threadId: 'thread-1' },
+          id: '1',
+          isUnopened: true,
+          people: ['maya@example.com'],
+          since: new Date(),
+          subject: 'Proposal',
+          waitingFor: 'others',
+        },
+      ],
+      total: 1,
+    };
+    const queryClient = createSeededQueryClient([
+      { data: emptyOverview, queryKey: overviewQuery().queryKey },
+      { data: attention, queryKey: attentionQuery().queryKey },
+    ]);
+
+    await renderPage(overviewPageConfig.getComponent({ resource: 'overview' }), queryClient);
+
+    const list = within(screen.getByRole('region', { name: /Needs attention/ }));
+
+    expect(list.getByText('No reply, not opened')).toBeDefined();
+    expect(list.getByText('me@example.com')).toBeDefined();
+    expect(list.getByRole('link', { name: 'Proposal' }).getAttribute('href')).toContain('authuser=me%40example.com#all/thread-1');
+    expect(list.getByRole('button', { name: 'Dismiss Proposal' })).toBeDefined();
   });
 });
