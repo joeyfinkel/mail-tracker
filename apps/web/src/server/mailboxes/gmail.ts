@@ -22,6 +22,21 @@ function isRateLimited(status: number, body: string) {
   return status === 429 || (status === 403 && /"(user)?rateLimitExceeded"/i.test(body));
 }
 
+function createRateLimitedError(body: string) {
+  const reason = body.match(/"message":\s*"([^"]+)"/)?.[1] ?? 'no reason given';
+
+  return new RateLimitedError(`Gmail asked to slow down: ${reason}`);
+}
+
+// Google advises waiting at least a second, and longer each time.
+const RETRY_DELAYS_MS = [1000, 2000, 4000];
+
+function wait(milliseconds: number) {
+  return new Promise<void>((resolve) => {
+    setTimeout(resolve, milliseconds);
+  });
+}
+
 const messageSchema = z.object({
   id: z.string(),
   threadId: z.string(),
@@ -72,7 +87,7 @@ export function parseBatchResponse(contentType: string, body: string) {
     });
 }
 
-export async function createGmailClient({ clientId, clientSecret, refreshToken }: Credentials, fetcher: typeof fetch) {
+export async function createGmailClient({ clientId, clientSecret, refreshToken }: Credentials, fetcher: typeof fetch, pause = wait) {
   const tokenResponse = await fetcher(TOKEN_ENDPOINT, {
     method: 'POST',
     body: new URLSearchParams({
@@ -104,14 +119,55 @@ export async function createGmailClient({ clientId, clientSecret, refreshToken }
 
   async function read<Schema extends z.ZodType>(response: Response, schema: Schema) {
     if (!response.ok) {
-      if (isRateLimited(response.status, await response.text())) {
-        throw new RateLimitedError('Gmail asked to slow down');
+      const body = await response.text();
+
+      if (isRateLimited(response.status, body)) {
+        throw createRateLimitedError(body);
       }
 
       throw new Error(`Gmail answered with status ${response.status}`);
     }
 
     return schema.parse(await response.json());
+  }
+
+  async function sendBatch(ids: string[]) {
+    const boundary = `batch_${crypto.randomUUID()}`;
+    const query = new URLSearchParams([['format', 'metadata'], ...HEADERS.map((name) => ['metadataHeaders', name])]);
+    const parts = ids.map(
+      (id, index) =>
+        `--${boundary}\r\nContent-Type: application/http\r\nContent-ID: <item-${index}>\r\n\r\nGET /gmail/v1/users/me/messages/${encodeURIComponent(id)}?${query}\r\n\r\n`,
+    );
+    const response = await fetcher(BATCH_ENDPOINT, {
+      method: 'POST',
+      headers: { ...headers, 'Content-Type': `multipart/mixed; boundary=${boundary}` },
+      body: `${parts.join('')}--${boundary}--`,
+    });
+    const body = await response.text();
+
+    if (!response.ok) {
+      if (isRateLimited(response.status, body)) {
+        throw createRateLimitedError(body);
+      }
+
+      throw new Error(`Gmail answered a batch with status ${response.status}`);
+    }
+
+    const results = parseBatchResponse(response.headers.get('content-type') ?? '', body);
+
+    if (results.length !== ids.length) {
+      throw new Error('Gmail left out part of a batch');
+    }
+
+    return results.map(({ index, ...result }) => {
+      const id = ids[index];
+
+      if (!id) {
+        throw new Error('Gmail answered a request that was not in the batch');
+      }
+
+      return { ...result, id };
+    });
   }
 
   return {
@@ -145,46 +201,42 @@ export async function createGmailClient({ clientId, clientSecret, refreshToken }
 
     /** Reads up to one batch of messages. IDs that no longer exist are returned separately. */
     async getMessages(ids: string[]) {
-      if (ids.length === 0) {
-        return { messages: [], missingIds: [] };
-      }
+      const messages: GmailMessage[] = [];
+      const missingIds: string[] = [];
+      let pendingIds = ids;
 
-      const boundary = `batch_${crypto.randomUUID()}`;
-      const query = new URLSearchParams([['format', 'metadata'], ...HEADERS.map((name) => ['metadataHeaders', name])]);
-      const parts = ids.map(
-        (id, index) =>
-          `--${boundary}\r\nContent-Type: application/http\r\nContent-ID: <item-${index}>\r\n\r\nGET /gmail/v1/users/me/messages/${encodeURIComponent(id)}?${query}\r\n\r\n`,
-      );
-      const response = await fetcher(BATCH_ENDPOINT, {
-        method: 'POST',
-        headers: { ...headers, 'Content-Type': `multipart/mixed; boundary=${boundary}` },
-        body: `${parts.join('')}--${boundary}--`,
-      });
+      for (let attempt = 0; pendingIds.length > 0; attempt += 1) {
+        const limitedIds: string[] = [];
+        let limitedBody = '';
 
-      if (!response.ok) {
-        if (isRateLimited(response.status, await response.text())) {
-          throw new RateLimitedError('Gmail asked to slow down');
+        for (const { body, id, status } of await sendBatch(pendingIds)) {
+          if (status === 200) {
+            messages.push(messageSchema.parse(body));
+          } else if (status === 404) {
+            missingIds.push(id);
+          } else if (isRateLimited(status, JSON.stringify(body))) {
+            limitedIds.push(id);
+            limitedBody = JSON.stringify(body);
+          } else {
+            throw new Error(`Gmail could not complete a batch (status ${status})`);
+          }
         }
 
-        throw new Error(`Gmail answered a batch with status ${response.status}`);
+        const delay = RETRY_DELAYS_MS[attempt];
+
+        if (limitedIds.length > 0) {
+          if (delay === undefined) {
+            throw createRateLimitedError(limitedBody);
+          }
+
+          await pause(delay);
+        }
+
+        // Gmail often answers part of a batch, so only the rest is requested again.
+        pendingIds = limitedIds;
       }
 
-      const results = parseBatchResponse(response.headers.get('content-type') ?? '', await response.text());
-
-      if (results.some((result) => isRateLimited(result.status, JSON.stringify(result.body)))) {
-        throw new RateLimitedError('Gmail asked to slow down');
-      }
-
-      const failed = results.find((result) => result.status !== 200 && result.status !== 404);
-
-      if (failed || results.length !== ids.length) {
-        throw new Error(`Gmail could not complete a batch (status ${failed?.status ?? 'missing'})`);
-      }
-
-      return {
-        messages: results.filter((result) => result.status === 200).map((result) => messageSchema.parse(result.body)),
-        missingIds: results.flatMap((result) => (result.status === 404 ? (ids[result.index] ?? []) : [])),
-      };
+      return { messages, missingIds };
     },
   };
 }

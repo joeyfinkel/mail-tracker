@@ -34,6 +34,7 @@ afterAll(() => dispose());
 
 beforeEach(async () => {
   vi.spyOn(console, 'error').mockImplementation(() => undefined);
+  vi.spyOn(console, 'warn').mockImplementation(() => undefined);
   await database.delete(owners);
   await database
     .insert(owners)
@@ -49,6 +50,8 @@ function createGmail(stored: Record<string, FakeMessage>) {
     isRevoked: false,
     errorReason: undefined as string | undefined,
     messageStatus: 200,
+    /** How many messages of one batch are answered before the rest is refused. */
+    batchLimit: Infinity,
     pageSize: 50,
     stored,
     calls: [] as string[],
@@ -84,9 +87,9 @@ function createGmail(stored: Record<string, FakeMessage>) {
 
     if (url.pathname.startsWith('/batch')) {
       const requested = Array.from(String(init?.body).matchAll(/Content-ID: <item-(\d+)>\r\n\r\nGET \S+\/messages\/([^?]+)/g));
-      const parts = requested.reverse().map(([, index, id = '']) => {
+      const parts = requested.reverse().map(([, index, id = ''], position) => {
         const message = gmail.stored[id];
-        const status = message ? gmail.messageStatus : 404;
+        const status = !message ? 404 : position < gmail.batchLimit ? gmail.messageStatus : 429;
         const body = !message
           ? { error: { code: 404 } }
           : status !== 200
@@ -131,7 +134,7 @@ function connect(changes: Partial<typeof identity> = {}) {
 }
 
 function createContext(fetcher: typeof fetch) {
-  return { clientId: 'client', clientSecret: 'secret', database, encryptionKey, fetcher };
+  return { clientId: 'client', clientSecret: 'secret', database, encryptionKey, fetcher, pause: async () => undefined };
 }
 
 async function readMailbox(id: string) {
@@ -208,6 +211,18 @@ describe('importing', () => {
     await syncMailbox(createContext(gmail.fetcher), id);
 
     expect(await readIds()).toEqual(['m1', 'm2']);
+    expect(await readMailbox(id)).toMatchObject({ status: 'current' });
+  });
+
+  test('asks again only for the messages that Gmail refused', async () => {
+    const gmail = createGmail(Object.fromEntries(Array.from({ length: 5 }, (_, index) => [`m${index}`, fromMaya(`t${index}`, 1)])));
+    const id = await connect();
+
+    gmail.batchLimit = 2;
+    await syncMailbox(createContext(gmail.fetcher), id);
+
+    expect(await readIds()).toHaveLength(5);
+    expect(gmail.calls.filter((path) => path.startsWith('/batch'))).toHaveLength(3);
     expect(await readMailbox(id)).toMatchObject({ status: 'current' });
   });
 

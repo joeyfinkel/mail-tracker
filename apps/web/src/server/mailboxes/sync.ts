@@ -30,6 +30,7 @@ export type SyncContext = {
   database: Database;
   encryptionKey: string;
   fetcher?: typeof fetch;
+  pause?: (milliseconds: number) => Promise<void>;
 };
 
 async function storeMessages(database: Database, client: GmailClient, mailbox: Mailbox, ids: string[]) {
@@ -146,7 +147,7 @@ async function claimMailbox(database: Database, mailboxId: string) {
 }
 
 export async function syncMailbox(context: SyncContext, mailboxId: string, steps = STEPS_PER_MAILBOX) {
-  const { clientId, clientSecret, database, encryptionKey, fetcher = fetch } = context;
+  const { clientId, clientSecret, database, encryptionKey, fetcher = fetch, pause } = context;
   const claimed = await claimMailbox(database, mailboxId);
 
   if (!claimed) {
@@ -157,7 +158,7 @@ export async function syncMailbox(context: SyncContext, mailboxId: string, steps
 
   try {
     const refreshToken = await decrypt(mailbox.encryptedRefreshToken, encryptionKey, mailbox.googleSubject);
-    const client = await createGmailClient({ clientId, clientSecret, refreshToken }, fetcher);
+    const client = await createGmailClient({ clientId, clientSecret, refreshToken }, fetcher, pause);
 
     for (let step = 0; step < steps; step += 1) {
       const result =
@@ -174,7 +175,9 @@ export async function syncMailbox(context: SyncContext, mailboxId: string, steps
 
     await save(database, mailbox, { leaseExpiresAt: null });
   } catch (error) {
-    if (!(error instanceof RateLimitedError)) {
+    if (error instanceof RateLimitedError) {
+      console.warn('Mailbox sync paused', error.message);
+    } else {
       console.error('Mailbox sync failed', error instanceof Error ? error.message : 'unknown error');
     }
 
