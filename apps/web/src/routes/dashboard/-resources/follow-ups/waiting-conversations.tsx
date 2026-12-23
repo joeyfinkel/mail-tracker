@@ -15,7 +15,11 @@ export function WaitingConversations() {
     return (
       <div className="rounded-xl border bg-background">
         <EmptyState title="Connect a Gmail account first">
-          <Link className="font-medium text-primary underline underline-offset-2" params={{ resource: 'settings' }} to="/dashboard/$resource">
+          <Link
+            className="font-medium text-primary underline underline-offset-2"
+            params={{ resource: 'settings' }}
+            to="/dashboard/$resource"
+          >
             Open Settings
           </Link>{' '}
           to choose the accounts Inkling follows.
@@ -47,7 +51,11 @@ export function WaitingConversations() {
       {interrupted.length > 0 ? (
         <p className="text-sm" role="alert">
           These lists may be out of date for {interrupted.map((mailbox) => mailbox.email).join(', ')}.{' '}
-          <Link className="font-medium text-primary underline underline-offset-2" params={{ resource: 'settings' }} to="/dashboard/$resource">
+          <Link
+            className="font-medium text-primary underline underline-offset-2"
+            params={{ resource: 'settings' }}
+            to="/dashboard/$resource"
+          >
             Check Settings
           </Link>
         </p>
