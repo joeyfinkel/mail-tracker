@@ -2,7 +2,7 @@ import { appOrigin } from './app-origin';
 
 import { createAuthorizationUrl, parseConnection } from './connection';
 
-import type { Conversation, ConversationReference, ExtensionRequest, ExtensionResponse } from './messages';
+import type { Conversation, ConversationReference, ExtensionRequest, ExtensionResponse, TrackerArtifact } from './messages';
 
 type StoredSession = NonNullable<ReturnType<typeof parseConnection>>;
 
@@ -93,6 +93,7 @@ async function createTracker(request: Extract<ExtensionRequest, { type: 'create-
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
+      links: request.links,
       recipientEmails: request.recipientEmails,
       senderEmail: request.senderEmail,
       subject: request.subject,
@@ -108,9 +109,9 @@ async function createTracker(request: Extract<ExtensionRequest, { type: 'create-
     return { ok: false, error: 'The tracker could not be created. Check the recipients and try again.' };
   }
 
-  const { pixelUrl, trackerId } = (await response.json()) as { pixelUrl: string; trackerId: string };
+  const { links, pixelUrl, trackerId } = (await response.json()) as TrackerArtifact;
 
-  return { ok: true, tracker: { pixelUrl, trackerId } };
+  return { ok: true, tracker: { links, pixelUrl, trackerId } };
 }
 
 async function getSession(): Promise<ExtensionResponse> {

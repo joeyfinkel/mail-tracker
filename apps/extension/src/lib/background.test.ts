@@ -54,7 +54,7 @@ describe('background requests', () => {
 
     expect(await handleExtensionRequest(createRequest)).toEqual({
       ok: true,
-      tracker: { pixelUrl: 'https://mail.example.com/t/a/pixel.gif', trackerId: '1' },
+      tracker: { links: [], pixelUrl: 'https://mail.example.com/t/a/pixel.gif', trackerId: '1' },
     });
     expect(fetcher.mock.calls[0]?.[1]?.headers).toMatchObject({ Authorization: 'Bearer token' });
   });

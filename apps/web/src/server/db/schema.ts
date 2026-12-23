@@ -36,6 +36,8 @@ export const trackers = sqliteTable(
     // Gmail's conversation ID. Only replies have one, because a new conversation gets its ID when it is sent.
     threadId: text('thread_id'),
     recipientEmails: text('recipient_emails', { mode: 'json' }).$type<string[]>().notNull(),
+    // A deleted tracker with links stays behind without its details, so the links in sent emails keep working.
+    deletedAt: integer('deleted_at', { mode: 'timestamp_ms' }),
     createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
   },
   (table) => [index('trackers_owner_created_idx').on(table.ownerId, table.createdAt)],
