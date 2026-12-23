@@ -14,6 +14,13 @@ const HEADERS = ['From', 'To', 'Cc', 'Subject', 'List-Unsubscribe', 'List-Id', '
 export class AuthorizationLostError extends Error {}
 /** Gmail no longer accepts a saved position, so the mailbox has to be imported again. */
 export class PositionExpiredError extends Error {}
+/** Gmail limits how much is read from one account per minute. The next run can simply continue. */
+export class RateLimitedError extends Error {}
+
+/** Gmail reports its rate limits as 429, or as 403 with a reason that sets them apart from missing permission. */
+function isRateLimited(status: number, body: string) {
+  return status === 429 || (status === 403 && /"(user)?rateLimitExceeded"/i.test(body));
+}
 
 const messageSchema = z.object({
   id: z.string(),
@@ -97,6 +104,10 @@ export async function createGmailClient({ clientId, clientSecret, refreshToken }
 
   async function read<Schema extends z.ZodType>(response: Response, schema: Schema) {
     if (!response.ok) {
+      if (isRateLimited(response.status, await response.text())) {
+        throw new RateLimitedError('Gmail asked to slow down');
+      }
+
       throw new Error(`Gmail answered with status ${response.status}`);
     }
 
@@ -151,10 +162,19 @@ export async function createGmailClient({ clientId, clientSecret, refreshToken }
       });
 
       if (!response.ok) {
+        if (isRateLimited(response.status, await response.text())) {
+          throw new RateLimitedError('Gmail asked to slow down');
+        }
+
         throw new Error(`Gmail answered a batch with status ${response.status}`);
       }
 
       const results = parseBatchResponse(response.headers.get('content-type') ?? '', await response.text());
+
+      if (results.some((result) => isRateLimited(result.status, JSON.stringify(result.body)))) {
+        throw new RateLimitedError('Gmail asked to slow down');
+      }
+
       const failed = results.find((result) => result.status !== 200 && result.status !== 404);
 
       if (failed || results.length !== ids.length) {

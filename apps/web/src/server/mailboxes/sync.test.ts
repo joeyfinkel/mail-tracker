@@ -47,6 +47,7 @@ function createGmail(stored: Record<string, FakeMessage>) {
   const gmail = {
     history: null as null | (() => Response),
     isRevoked: false,
+    errorReason: undefined as string | undefined,
     messageStatus: 200,
     pageSize: 50,
     stored,
@@ -86,22 +87,24 @@ function createGmail(stored: Record<string, FakeMessage>) {
       const parts = requested.reverse().map(([, index, id = '']) => {
         const message = gmail.stored[id];
         const status = message ? gmail.messageStatus : 404;
-        const body = message
-          ? {
-              id,
-              threadId: message.thread,
-              internalDate: String(Date.now() - message.daysAgo * DAY_MS),
-              labelIds: message.labels ?? ['INBOX'],
-              snippet: `Snippet {${id}}`,
-              payload: {
-                headers: [
-                  { name: 'From', value: message.from },
-                  { name: 'To', value: message.to },
-                  { name: 'Subject', value: `Subject ${message.thread}` },
-                ],
-              },
-            }
-          : { error: { code: 404 } };
+        const body = !message
+          ? { error: { code: 404 } }
+          : status !== 200
+            ? { error: { code: status, errors: [{ reason: gmail.errorReason }] } }
+            : {
+                id,
+                threadId: message.thread,
+                internalDate: String(Date.now() - message.daysAgo * DAY_MS),
+                labelIds: message.labels ?? ['INBOX'],
+                snippet: `Snippet {${id}}`,
+                payload: {
+                  headers: [
+                    { name: 'From', value: message.from },
+                    { name: 'To', value: message.to },
+                    { name: 'Subject', value: `Subject ${message.thread}` },
+                  ],
+                },
+              };
 
         return `--b\r\nContent-Type: application/http\r\nContent-ID: <response-item-${index}>\r\n\r\nHTTP/1.1 ${status} X\r\n\r\n${JSON.stringify(body)}\r\n`;
       });
@@ -174,7 +177,7 @@ describe('importing', () => {
     const gmail = createGmail({ m1: fromMaya('t1', 1) });
     const id = await connect();
 
-    gmail.messageStatus = 429;
+    gmail.messageStatus = 500;
     await syncMailbox(createContext(gmail.fetcher), id);
 
     expect(await readMailbox(id)).toMatchObject({ historyId: null, leaseExpiresAt: null, status: 'failing' });
@@ -184,6 +187,53 @@ describe('importing', () => {
 
     expect(await readIds()).toEqual(['m1']);
     expect(await readMailbox(id)).toMatchObject({ status: 'current' });
+  });
+
+  test.each([
+    [429, undefined],
+    [403, 'userRateLimitExceeded'],
+  ])('waits for the next run without reporting trouble when Gmail limits it with status %i', async (status, reason) => {
+    const gmail = createGmail({ m1: fromMaya('t1', 1), m2: fromMaya('t2', 1) });
+    const id = await connect();
+
+    gmail.pageSize = 1;
+    await syncMailbox(createContext(gmail.fetcher), id, 1);
+    gmail.messageStatus = status;
+    gmail.errorReason = reason;
+    await syncMailbox(createContext(gmail.fetcher), id);
+
+    expect(await readMailbox(id)).toMatchObject({ importPageToken: '1', leaseExpiresAt: null, status: 'importing' });
+
+    gmail.messageStatus = 200;
+    await syncMailbox(createContext(gmail.fetcher), id);
+
+    expect(await readIds()).toEqual(['m1', 'm2']);
+    expect(await readMailbox(id)).toMatchObject({ status: 'current' });
+  });
+
+  test('reports trouble when Gmail refuses permission', async () => {
+    const gmail = createGmail({ m1: fromMaya('t1', 1) });
+    const id = await connect();
+
+    gmail.messageStatus = 403;
+    gmail.errorReason = 'domainPolicy';
+    await syncMailbox(createContext(gmail.fetcher), id);
+
+    expect(await readMailbox(id)).toMatchObject({ status: 'failing' });
+  });
+
+  test("stays within Gmail's limit per account while two accounts import together", async () => {
+    const gmail = createGmail(Object.fromEntries(Array.from({ length: 8 }, (_, index) => [`m${index}`, fromMaya(`t${index}`, 1)])));
+
+    await connect();
+    await connect({ email: 'other@example.com', subject: 'google-2' });
+    gmail.pageSize = 1;
+    await syncAllMailboxes(createContext(gmail.fetcher));
+
+    expect(await readMailboxes(database, 'owner')).toMatchObject([
+      { email: 'me@example.com', messageCount: 5, status: 'importing' },
+      { email: 'other@example.com', messageCount: 5, status: 'importing' },
+    ]);
   });
 
   test('asks for access again after it was withdrawn, and then stops trying', async () => {
@@ -306,6 +356,19 @@ describe('waiting conversations', () => {
     expect(waiting.onOthers.items).toMatchObject([{ mailboxEmail: 'me@example.com', threadId: 'asked', toEmails: ['maya@example.com'] }]);
     expect(waiting.onOwner.total).toBe(2);
     expect(await readWaiting(database, 'someone-else')).toMatchObject({ onOwner: { total: 0 }, onOthers: { total: 0 } });
+  });
+
+  test('combine every connected account and name the one that received the message', async () => {
+    const personal = createGmail({ m1: fromMaya('t1', 3) });
+    const work = createGmail({ m1: { ...fromMaya('t1', 4), to: 'work@example.com' } });
+
+    await syncMailbox(createContext(personal.fetcher), await connect());
+    await syncMailbox(createContext(work.fetcher), await connect({ email: 'work@example.com', subject: 'google-2' }));
+
+    const { onOwner } = await readWaiting(database, 'owner');
+
+    // Both accounts use the same message and thread IDs, which must not mix them up.
+    expect(onOwner.items.map((item) => item.mailboxEmail)).toEqual(['me@example.com', 'work@example.com']);
   });
 
   test('return after a dismissal once a newer message arrives', async () => {

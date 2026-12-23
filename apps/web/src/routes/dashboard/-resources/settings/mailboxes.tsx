@@ -35,7 +35,7 @@ export function Mailboxes() {
             </p>
           </div>
           <form action="/api/mailboxes/google/authorize" method="post">
-            <Button type="submit">{mailboxes.length > 0 ? 'Connect another' : 'Connect Gmail'}</Button>
+            <Button type="submit">{mailboxes.length > 0 ? 'Add another account' : 'Connect Gmail'}</Button>
           </form>
         </div>
         {mailboxes.length > 0 ? (

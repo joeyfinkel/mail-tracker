@@ -6,7 +6,7 @@ import { mailboxes, messages } from '../db/schema';
 
 import { decrypt } from './encryption';
 
-import { AuthorizationLostError, BATCH_SIZE, PositionExpiredError, createGmailClient } from './gmail';
+import { AuthorizationLostError, BATCH_SIZE, PositionExpiredError, RateLimitedError, createGmailClient } from './gmail';
 
 import { normalizeMessage } from './normalize';
 
@@ -16,7 +16,10 @@ const LEASE_MS = 3 * 60 * 1000;
 
 // Each step saves its position, so a long import simply continues in the next run. All mailboxes in a run share
 // these steps, which keeps the run inside the request and query limits of a single Worker invocation.
-const STEPS_PER_RUN = 6;
+const STEPS_PER_RUN = 10;
+
+// Gmail lets an app read 300 messages per minute from one account, and an import step reads up to 50.
+const STEPS_PER_MAILBOX = 5;
 
 type Mailbox = typeof mailboxes.$inferSelect;
 type GmailClient = Awaited<ReturnType<typeof createGmailClient>>;
@@ -142,7 +145,7 @@ async function claimMailbox(database: Database, mailboxId: string) {
   return mailbox ?? null;
 }
 
-export async function syncMailbox(context: SyncContext, mailboxId: string, steps = STEPS_PER_RUN) {
+export async function syncMailbox(context: SyncContext, mailboxId: string, steps = STEPS_PER_MAILBOX) {
   const { clientId, clientSecret, database, encryptionKey, fetcher = fetch } = context;
   const claimed = await claimMailbox(database, mailboxId);
 
@@ -171,7 +174,9 @@ export async function syncMailbox(context: SyncContext, mailboxId: string, steps
 
     await save(database, mailbox, { leaseExpiresAt: null });
   } catch (error) {
-    console.error('Mailbox sync failed', error instanceof Error ? error.message : 'unknown error');
+    if (!(error instanceof RateLimitedError)) {
+      console.error('Mailbox sync failed', error instanceof Error ? error.message : 'unknown error');
+    }
 
     await save(database, mailbox, { ...getRecovery(error), leaseExpiresAt: null }).catch(() => undefined);
   }
@@ -186,6 +191,11 @@ function getRecovery(error: unknown): Partial<Mailbox> {
     return { historyId: null, importPageToken: null, status: 'importing' };
   }
 
+  if (error instanceof RateLimitedError) {
+    // Nothing is wrong with the connection, so the status stays as it was.
+    return {};
+  }
+
   // The saved position is unchanged, so the next run tries the same step again.
   return { status: 'failing' };
 }
@@ -197,7 +207,7 @@ export async function syncAllMailboxes(context: SyncContext) {
     .where(ne(mailboxes.status, 'reauthorize'))
     .orderBy(asc(mailboxes.syncedAt));
 
-  const steps = Math.max(1, Math.floor(STEPS_PER_RUN / connected.length));
+  const steps = Math.min(STEPS_PER_MAILBOX, Math.max(1, Math.floor(STEPS_PER_RUN / connected.length)));
 
   for (const { id } of connected) {
     await syncMailbox(context, id, steps);
