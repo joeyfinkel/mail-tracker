@@ -4,6 +4,7 @@ import { describe, expect, test } from 'vitest';
 import { accountsQuery } from '../../../queries/accounts';
 import { type Attention, attentionQuery } from '../../../queries/attention';
 import { type Mailbox, type Waiting, mailboxesQuery, waitingQuery } from '../../../queries/mailboxes';
+import { type SearchResults, searchQuery } from '../../../queries/search';
 import { type ActivityEvent, type Overview, activityQuery, overviewQuery, trackersQuery } from '../../../queries/trackers';
 import { createSeededQueryClient as createQueryClient, renderPage as renderWithClient } from '../../../test/render';
 import { overviewPageConfig } from '../-resources/overview/config';
@@ -73,6 +74,7 @@ describe('dashboard pages', () => {
     ['activity', 'Activity'],
     ['followUps', 'Follow-ups'],
     ['trackers', 'Trackers'],
+    ['search', 'Search'],
     ['settings', 'Settings'],
   ] as const)('keeps the %s heading while loading and after an error', async (resource, heading) => {
     const pending = await renderPage(dashboardPageConfig.getComponent({ resource, component: 'pendingComponent' }));
@@ -261,5 +263,21 @@ describe('dashboard pages', () => {
     expect(list.getByText('me@example.com')).toBeDefined();
     expect(list.getByRole('link', { name: 'Proposal' }).getAttribute('href')).toContain('authuser=me%40example.com#all/thread-1');
     expect(list.getByRole('button', { name: 'Dismiss Proposal' })).toBeDefined();
+  });
+
+  test('fills the search form from the URL and shows what was found', async () => {
+    const results: SearchResults = {
+      conversations: waiting.onOwner.items,
+      hasMoreConversations: true,
+      hasMoreTrackers: false,
+      trackers: [],
+    };
+    const queryClient = createSeededQueryClient([{ data: results, queryKey: searchQuery({ after: '2026-12-01', q: 'maya' }).queryKey }]);
+
+    await renderPage(dashboardPageConfig.getComponent({ resource: 'search' }), queryClient, '/?q=maya&after=2026-12-01');
+
+    expect(screen.getByRole<HTMLInputElement>('searchbox', { name: 'Person or subject' }).value).toBe('maya');
+    expect(screen.getByLabelText<HTMLInputElement>('From').value).toBe('2026-12-01');
+    expect(screen.getByRole('region', { name: /^Conversations ?1\+$/ }).textContent).toContain('Account: me@example.com');
   });
 });

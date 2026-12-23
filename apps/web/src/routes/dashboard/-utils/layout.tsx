@@ -2,7 +2,7 @@ import { defineResourceLayout } from '@jfdevelops/react-layout';
 import { reactNode } from '@jfdevelops/react-layout-adapter-zod';
 import { Logo } from '@inkling/ui/logo';
 import { Link } from '@tanstack/react-router';
-import { Activity, AtSign, ChartNoAxesCombined, Inbox, Settings } from 'lucide-react';
+import { Activity, AtSign, ChartNoAxesCombined, Inbox, Search, Settings } from 'lucide-react';
 
 import { appLabel } from '../../../app-label';
 import { AccountMenu } from '../-components/account-menu';
@@ -16,7 +16,7 @@ import {
 } from '../-components/layout';
 
 export const { createResourceConfig, createResourceLayout, createResourceLinks, resources, Shell } = defineResourceLayout.withLayout({
-  resources: ['overview', 'activity', 'followUps', 'trackers', 'settings'],
+  resources: ['overview', 'activity', 'followUps', 'trackers', 'search', 'settings'],
   options: {
     title: reactNode(),
     description: reactNode().optional(),
@@ -121,6 +121,7 @@ export const dashboardNavigation = createResourceLinks.withGroups([
       activity: { label: 'Activity' },
       followUps: { label: 'Follow-ups' },
       trackers: { label: 'Trackers' },
+      search: { label: 'Search' },
     },
   },
   {
@@ -136,5 +137,6 @@ const navigationIcons = {
   activity: Activity,
   followUps: Inbox,
   trackers: AtSign,
+  search: Search,
   settings: Settings,
 } as const;

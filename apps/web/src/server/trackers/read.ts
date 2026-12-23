@@ -39,7 +39,7 @@ function paginate<Row extends { id: string }>(rows: Row[], getTime: (row: Row) =
   };
 }
 
-function isInScope({ account, ownerId }: AccountScope) {
+export function isInScope({ account, ownerId }: AccountScope) {
   return and(eq(trackers.ownerId, ownerId), account ? eq(trackers.senderEmail, account) : undefined);
 }
 
@@ -94,10 +94,10 @@ export async function readActivity(database: Database, scope: AccountScope, curs
   return paginate(rows, (event) => event.occurredAt);
 }
 
-export async function readTrackers(database: Database, scope: AccountScope, cursorValue: string | null) {
-  const cursor = decodeCursor(cursorValue);
+export function selectTrackers(database: Database, condition: SQL | undefined, limit: number) {
   const engagement = summarizeEngagement(database);
-  const rows = await database
+
+  return database
     .select({
       id: trackers.id,
       clicks: sql<number>`coalesce(${engagement.clicks}, 0)`,
@@ -109,19 +109,17 @@ export async function readTrackers(database: Database, scope: AccountScope, curs
     })
     .from(trackers)
     .leftJoin(engagement, eq(engagement.trackerId, trackers.id))
-    .where(
-      and(
-        isInScope(scope),
-        cursor
-          ? or(
-              lt(trackers.createdAt, new Date(cursor.time)),
-              and(eq(trackers.createdAt, new Date(cursor.time)), lt(trackers.id, cursor.id)),
-            )
-          : undefined,
-      ),
-    )
+    .where(condition)
     .orderBy(desc(trackers.createdAt), desc(trackers.id))
-    .limit(PAGE_SIZE + 1);
+    .limit(limit);
+}
+
+export async function readTrackers(database: Database, scope: AccountScope, cursorValue: string | null) {
+  const cursor = decodeCursor(cursorValue);
+  const isAfterCursor = cursor
+    ? or(lt(trackers.createdAt, new Date(cursor.time)), and(eq(trackers.createdAt, new Date(cursor.time)), lt(trackers.id, cursor.id)))
+    : undefined;
+  const rows = await selectTrackers(database, and(isInScope(scope), isAfterCursor), PAGE_SIZE + 1);
 
   return paginate(rows, (tracker) => tracker.createdAt);
 }
