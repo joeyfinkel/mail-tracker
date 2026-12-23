@@ -8,6 +8,13 @@
       "when": 1798039181727,
       "tag": "0000_owner_sessions",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1798039376350,
+      "tag": "0001_trackers",
+      "breakpoints": true
     }
   ]
 }

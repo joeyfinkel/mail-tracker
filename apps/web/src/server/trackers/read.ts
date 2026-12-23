@@ -1,0 +1,167 @@
+import { type SQL, and, count, desc, eq, gte, isNull, lt, min, or, sql } from 'drizzle-orm';
+
+import type { Database } from '../db/client';
+
+import { trackerEvents, trackerLinks, trackers } from '../db/schema';
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+const PAGE_SIZE = 25;
+const OVERVIEW_LIST_SIZE = 5;
+
+export const OVERVIEW_DAYS = 30;
+export const QUIET_AFTER_DAYS = 3;
+
+type Cursor = { id: string; time: number };
+
+function encodeCursor({ id, time }: Cursor) {
+  return `${time}_${id}`;
+}
+
+function decodeCursor(value: string | null): Cursor | null {
+  const match = value?.match(/^(\d+)_([\w-]+)$/);
+
+  return match?.[1] && match[2] ? { id: match[2], time: Number(match[1]) } : null;
+}
+
+function paginate<Row extends { id: string }>(rows: Row[], getTime: (row: Row) => Date) {
+  const items = rows.slice(0, PAGE_SIZE);
+  const last = items.at(-1);
+
+  return {
+    items,
+    nextCursor: rows.length > PAGE_SIZE && last ? encodeCursor({ id: last.id, time: getTime(last).getTime() }) : null,
+  };
+}
+
+const isCounted = eq(trackerEvents.classification, 'counted');
+
+function summarizeEngagement(database: Database) {
+  return database
+    .select({
+      trackerId: trackerEvents.trackerId,
+      clicks: sql<number>`sum(${trackerEvents.type} = 'click')`.as('clicks'),
+      // A click proves the message was open even when the image was blocked.
+      firstOpenedAt: min(trackerEvents.occurredAt).as('first_opened_at'),
+      opens: sql<number>`sum(${trackerEvents.type} = 'open')`.as('opens'),
+    })
+    .from(trackerEvents)
+    .where(isCounted)
+    .groupBy(trackerEvents.trackerId)
+    .as('engagement');
+}
+
+function selectEvents(database: Database, condition: SQL | undefined, limit: number) {
+  return database
+    .select({
+      id: trackerEvents.id,
+      classification: trackerEvents.classification,
+      clientCategory: trackerEvents.clientCategory,
+      linkUrl: trackerLinks.url,
+      occurredAt: trackerEvents.occurredAt,
+      recipientEmails: trackers.recipientEmails,
+      subject: trackers.subject,
+      type: trackerEvents.type,
+    })
+    .from(trackerEvents)
+    .innerJoin(trackers, eq(trackers.id, trackerEvents.trackerId))
+    .leftJoin(trackerLinks, eq(trackerLinks.id, trackerEvents.linkId))
+    .where(condition)
+    .orderBy(desc(trackerEvents.occurredAt), desc(trackerEvents.id))
+    .limit(limit);
+}
+
+export async function readActivity(database: Database, ownerId: string, cursorValue: string | null) {
+  const cursor = decodeCursor(cursorValue);
+  const isAfterCursor = cursor
+    ? or(
+        lt(trackerEvents.occurredAt, new Date(cursor.time)),
+        and(eq(trackerEvents.occurredAt, new Date(cursor.time)), lt(trackerEvents.id, cursor.id)),
+      )
+    : undefined;
+  const rows = await selectEvents(database, and(eq(trackers.ownerId, ownerId), isAfterCursor), PAGE_SIZE + 1);
+
+  return paginate(rows, (event) => event.occurredAt);
+}
+
+export async function readTrackers(database: Database, ownerId: string, cursorValue: string | null) {
+  const cursor = decodeCursor(cursorValue);
+  const engagement = summarizeEngagement(database);
+  const rows = await database
+    .select({
+      id: trackers.id,
+      clicks: sql<number>`coalesce(${engagement.clicks}, 0)`,
+      createdAt: trackers.createdAt,
+      opens: sql<number>`coalesce(${engagement.opens}, 0)`,
+      recipientEmails: trackers.recipientEmails,
+      subject: trackers.subject,
+    })
+    .from(trackers)
+    .leftJoin(engagement, eq(engagement.trackerId, trackers.id))
+    .where(
+      and(
+        eq(trackers.ownerId, ownerId),
+        cursor
+          ? or(
+              lt(trackers.createdAt, new Date(cursor.time)),
+              and(eq(trackers.createdAt, new Date(cursor.time)), lt(trackers.id, cursor.id)),
+            )
+          : undefined,
+      ),
+    )
+    .orderBy(desc(trackers.createdAt), desc(trackers.id))
+    .limit(PAGE_SIZE + 1);
+
+  return paginate(rows, (tracker) => tracker.createdAt);
+}
+
+function findMedian(values: number[]) {
+  const sorted = Array.from(values).sort((left, right) => left - right);
+  const middle = Math.floor(sorted.length / 2);
+  const upper = sorted[middle];
+
+  if (upper === undefined) {
+    return null;
+  }
+
+  return sorted.length % 2 === 0 ? ((sorted[middle - 1] ?? upper) + upper) / 2 : upper;
+}
+
+export async function readOverview(database: Database, ownerId: string, now = new Date()) {
+  const engagement = summarizeEngagement(database);
+  const isOwned = eq(trackers.ownerId, ownerId);
+  const isQuiet = and(isOwned, isNull(engagement.trackerId), lt(trackers.createdAt, new Date(now.getTime() - QUIET_AFTER_DAYS * DAY_MS)));
+  const [recentTrackers, recentEvents, quietTrackers, [quiet]] = await Promise.all([
+    database
+      .select({ clicks: engagement.clicks, createdAt: trackers.createdAt, firstOpenedAt: engagement.firstOpenedAt })
+      .from(trackers)
+      .leftJoin(engagement, eq(engagement.trackerId, trackers.id))
+      .where(and(isOwned, gte(trackers.createdAt, new Date(now.getTime() - OVERVIEW_DAYS * DAY_MS)))),
+    selectEvents(database, and(isOwned, isCounted), OVERVIEW_LIST_SIZE),
+    database
+      .select({
+        id: trackers.id,
+        createdAt: trackers.createdAt,
+        recipientEmails: trackers.recipientEmails,
+        subject: trackers.subject,
+      })
+      .from(trackers)
+      .leftJoin(engagement, eq(engagement.trackerId, trackers.id))
+      .where(isQuiet)
+      .orderBy(desc(trackers.createdAt))
+      .limit(OVERVIEW_LIST_SIZE),
+    database.select({ total: count() }).from(trackers).leftJoin(engagement, eq(engagement.trackerId, trackers.id)).where(isQuiet),
+  ]);
+  const opened = recentTrackers.filter((tracker) => tracker.firstOpenedAt !== null);
+  const clicked = recentTrackers.filter((tracker) => (tracker.clicks ?? 0) > 0);
+  const total = recentTrackers.length;
+
+  return {
+    clickRate: total > 0 ? clicked.length / total : null,
+    medianFirstOpenMs: findMedian(opened.map((tracker) => Number(tracker.firstOpenedAt) - tracker.createdAt.getTime())),
+    openRate: total > 0 ? opened.length / total : null,
+    quietCount: quiet?.total ?? 0,
+    quietTrackers,
+    recentEvents,
+    trackedCount: total,
+  };
+}

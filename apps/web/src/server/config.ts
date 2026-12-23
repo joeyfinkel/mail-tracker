@@ -6,6 +6,15 @@ import { createDatabase } from './db/client';
 
 const configSchema = z.object({
   APP_ORIGIN: z.url().transform((url) => new URL(url).origin),
+  EXTENSION_REDIRECT_ORIGINS: z
+    .string()
+    .default('')
+    .transform((origins) =>
+      origins
+        .split(',')
+        .map((origin) => origin.trim())
+        .filter(Boolean),
+    ),
   GOOGLE_CLIENT_ID: z.string().min(1),
   GOOGLE_CLIENT_SECRET: z.string().min(1),
   OWNER_EMAIL: z.email().transform((email) => email.toLowerCase()),

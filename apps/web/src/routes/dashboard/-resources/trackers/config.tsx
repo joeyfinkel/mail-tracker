@@ -1,17 +1,33 @@
-import { ResourcePlaceholder } from '../../-components/resource-placeholder';
-import { createResourceConfig, createResourceLayout } from '../../-utils/layout';
+import { ErrorState } from '../../-components/error-state';
+import { LoadingState } from '../../-components/loading-state';
 
-const TrackersPage = createResourceLayout({
-  resource: 'trackers',
-  name: 'TrackersPage',
-  title: 'Trackers',
-  description: 'Review the tracking links and pixels attached to outgoing messages.',
-});
+import { createResourceConfig, createResourceLayout } from '../../-utils/layout';
+import { TrackerList } from './list';
+
+const TrackersPage = Object.assign(
+  createResourceLayout({
+    resource: 'trackers',
+    name: 'TrackersPage',
+    title: 'Trackers',
+    description: 'Every email you have added a tracker to, with its counted opens and clicks.',
+  }),
+  { Error: ErrorState, Loading: LoadingState },
+);
 
 export const trackersConfig = createResourceConfig.forResource('trackers', {
   component: (
     <TrackersPage>
-      <ResourcePlaceholder />
+      <TrackerList />
+    </TrackersPage>
+  ),
+  pendingComponent: (
+    <TrackersPage>
+      <TrackersPage.Loading />
+    </TrackersPage>
+  ),
+  errorComponent: (
+    <TrackersPage>
+      <TrackersPage.Error />
     </TrackersPage>
   ),
 });

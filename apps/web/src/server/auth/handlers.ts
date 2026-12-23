@@ -2,6 +2,8 @@ import type { getConfig } from '../config';
 
 import type { Database } from '../db/client';
 
+import { EXTENSION_AUTHORIZE_PATH } from '../extension/authorize';
+
 import { LOGIN_COOKIE, SESSION_COOKIE, expireCookie, readCookie, serializeCookie } from './cookies';
 
 import { finishGoogleLogin, parseLoginAttempt, startGoogleLogin } from './google';
@@ -32,13 +34,22 @@ function getRedirectUri({ config }: AuthContext) {
   return `${config.APP_ORIGIN}/api/oauth/google/callback`;
 }
 
-export async function handleLogin(context: AuthContext) {
+/** Only the extension flow may resume after login, which keeps the login route from redirecting anywhere else. */
+function readReturnTo(request: Request) {
+  const returnTo = new URL(request.url).searchParams.get('returnTo');
+
+  return returnTo?.startsWith(`${EXTENSION_AUTHORIZE_PATH}?`) ? returnTo : undefined;
+}
+
+export async function handleLogin(request: Request, context: AuthContext) {
   const { attempt, url } = await startGoogleLogin({
     clientId: context.config.GOOGLE_CLIENT_ID,
     redirectUri: getRedirectUri(context),
   });
 
-  return redirectTo(url, [serializeCookie(LOGIN_COOKIE, JSON.stringify(attempt), LOGIN_LIFETIME_SECONDS)]);
+  return redirectTo(url, [
+    serializeCookie(LOGIN_COOKIE, JSON.stringify({ ...attempt, returnTo: readReturnTo(request) }), LOGIN_LIFETIME_SECONDS),
+  ]);
 }
 
 export async function handleLoginCallback(request: Request, context: AuthContext) {
@@ -72,7 +83,7 @@ export async function handleLoginCallback(request: Request, context: AuthContext
 
     const token = await createSession(database, ownerId, 'web');
 
-    return redirectTo(`${config.APP_ORIGIN}/dashboard`, [
+    return redirectTo(`${config.APP_ORIGIN}${attempt.returnTo ?? '/dashboard'}`, [
       serializeCookie(SESSION_COOKIE, token, SESSION_LIFETIME_SECONDS),
       expireCookie(LOGIN_COOKIE),
     ]);

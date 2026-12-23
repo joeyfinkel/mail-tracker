@@ -1,17 +1,33 @@
-import { ResourcePlaceholder } from '../../-components/resource-placeholder';
-import { createResourceConfig, createResourceLayout } from '../../-utils/layout';
+import { ErrorState } from '../../-components/error-state';
+import { LoadingState } from '../../-components/loading-state';
 
-const ActivityPage = createResourceLayout({
-  resource: 'activity',
-  name: 'ActivityPage',
-  title: 'Activity',
-  description: 'A chronological feed of opens, clicks, and replies across your connected accounts.',
-});
+import { createResourceConfig, createResourceLayout } from '../../-utils/layout';
+import { ActivityList } from './list';
+
+const ActivityPage = Object.assign(
+  createResourceLayout({
+    resource: 'activity',
+    name: 'ActivityPage',
+    title: 'Activity',
+    description: 'A chronological feed of opens and clicks. Blocked images and mail proxies make these estimates, not proof.',
+  }),
+  { Error: ErrorState, Loading: LoadingState },
+);
 
 export const activityConfig = createResourceConfig.forResource('activity', {
   component: (
     <ActivityPage>
-      <ResourcePlaceholder />
+      <ActivityList />
+    </ActivityPage>
+  ),
+  pendingComponent: (
+    <ActivityPage>
+      <ActivityPage.Loading />
+    </ActivityPage>
+  ),
+  errorComponent: (
+    <ActivityPage>
+      <ActivityPage.Error />
     </ActivityPage>
   ),
 });

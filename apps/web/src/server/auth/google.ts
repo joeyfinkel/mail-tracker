@@ -13,6 +13,7 @@ type GoogleClient = {
 
 export type LoginAttempt = {
   nonce: string;
+  returnTo?: string | undefined;
   state: string;
   verifier: string;
 };
@@ -24,7 +25,7 @@ export type GoogleIdentity = {
   subject: string;
 };
 
-const loginAttemptSchema = z.object({ nonce: z.string(), state: z.string(), verifier: z.string() });
+const loginAttemptSchema = z.object({ nonce: z.string(), returnTo: z.string().optional(), state: z.string(), verifier: z.string() });
 const tokenResponseSchema = z.object({ id_token: z.string() });
 const claimsSchema = z.object({
   aud: z.string(),
