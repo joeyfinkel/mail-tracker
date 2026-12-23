@@ -1,6 +1,5 @@
 export type ExtensionSession = {
   accountEmail: string;
-  accessToken: string;
 };
 
 export type TrackerArtifact = {
@@ -9,6 +8,8 @@ export type TrackerArtifact = {
 };
 
 export type ExtensionRequest =
+  | { type: 'connect' }
+  | { type: 'disconnect' }
   | { type: 'get-session' }
   | { type: 'open-dashboard' }
   | { type: 'create-tracker'; recipientEmails: string[]; subject?: string };
