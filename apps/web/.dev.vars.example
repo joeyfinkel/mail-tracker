@@ -1,0 +1,12 @@
+# Copy to .dev.vars for local development. In production, set each one with `wrangler secret put`.
+
+# The exact origin the browser uses, without a trailing slash.
+APP_ORIGIN=https://mail-tracker.localhost
+
+# The only Google account allowed to sign in.
+OWNER_EMAIL=you@example.com
+
+# OAuth client (type: Web application) from Google Cloud Console.
+# Its redirect URI must be APP_ORIGIN followed by /api/oauth/google/callback.
+GOOGLE_CLIENT_ID=
+GOOGLE_CLIENT_SECRET=

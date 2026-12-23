@@ -3,6 +3,7 @@ import { reactNode } from '@jfdevelops/react-layout-adapter-zod';
 import { Link } from '@tanstack/react-router';
 import { Activity, AtSign, ChartNoAxesCombined, Inbox, MailCheck, Settings } from 'lucide-react';
 
+import { AccountMenu } from '../-components/account-menu';
 import {
   DashboardContent,
   DashboardHeader,
@@ -77,16 +78,7 @@ export const { createResourceConfig, createResourceLayout, createResourceLinks, 
 
         <composables.Content>
           <composables.Header>
-            <div>
-              <p className="text-sm font-medium">joey@example.com</p>
-              <p className="text-xs text-muted-foreground">1 account connected</p>
-            </div>
-            <div
-              aria-label="Google account"
-              className="grid size-9 place-items-center rounded-full bg-primary text-sm font-semibold text-primary-foreground"
-            >
-              J
-            </div>
+            <AccountMenu />
           </composables.Header>
           {children}
         </composables.Content>

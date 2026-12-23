@@ -13,6 +13,7 @@
       "!**/.output",
       "!**/.wxt",
       "!**/.wrangler",
+      "!**/migrations/meta",
       "!**/src/routeTree.gen.ts"
     ]
   },

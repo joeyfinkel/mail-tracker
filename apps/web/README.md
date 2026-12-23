@@ -1,37 +1,20 @@
-# web
+# Mail Tracker web app
 
-A minimal TanStack Start app with one route and Tailwind CSS.
+The landing page, dashboard and API, built with TanStack Start and deployed to Cloudflare Workers with a D1 database.
 
-```bash
-pnpm install
-pnpm dev
-```
+## Local setup
 
-Edit `src/routes/index.tsx` to get started. Add route files under
-`src/routes`; TanStack Router updates `src/routeTree.gen.ts` for you.
+1. Create an OAuth client of type **Web application** in [Google Cloud Console](https://console.cloud.google.com/auth/clients). Set its redirect URI to `<APP_ORIGIN>/api/oauth/google/callback`.
+2. Copy `.dev.vars.example` to `.dev.vars` and fill it in. Only `OWNER_EMAIL` can sign in.
+3. Create the local database: `pnpm db:migrate`.
+4. Start the app from the repository root with `pnpm dev`, then open <https://mail-tracker.localhost>.
 
-Build the production app with:
+## Database changes
 
-```bash
-pnpm build
-```
+Edit `src/server/db/schema.ts`, run `pnpm db:generate`, review the SQL in `migrations/`, then run `pnpm db:migrate`. Tests apply every migration to an in-memory D1 database.
 
-## Shadcn
+## Deploy
 
-Add components using the latest version of [Shadcn](https://ui.shadcn.com/).
-
-```bash
-pnpm dlx shadcn@latest add button
-```
-
-## Deploy to Cloudflare Workers
-
-This project uses the Cloudflare Vite plugin (configured in `vite.config.ts`) and `wrangler.jsonc`:
-
-1. Install Wrangler: `npm install -g wrangler`
-2. Authenticate: `wrangler login`
-3. Deploy: `npx wrangler deploy`
-
-For production env vars, run `wrangler secret put MY_VAR` for each secret listed in `.env.example`. Public (non-secret) vars go in `wrangler.jsonc` under `vars`.
-
-KV, D1, R2, and Durable Object bindings are configured in `wrangler.jsonc` — see https://developers.cloudflare.com/workers/wrangler/configuration/.
+1. Set `APP_ORIGIN`, `OWNER_EMAIL`, `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` with `wrangler secret put <NAME>`.
+2. Run `pnpm run deploy`. The first deploy creates the D1 database.
+3. Run `pnpm db:migrate:remote`.

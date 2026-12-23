@@ -1,0 +1,29 @@
+import { env } from 'cloudflare:workers';
+
+import { z } from 'zod';
+
+import { createDatabase } from './db/client';
+
+const configSchema = z.object({
+  APP_ORIGIN: z.url().transform((url) => new URL(url).origin),
+  GOOGLE_CLIENT_ID: z.string().min(1),
+  GOOGLE_CLIENT_SECRET: z.string().min(1),
+  OWNER_EMAIL: z.email().transform((email) => email.toLowerCase()),
+});
+
+/** Read per request: Workers inject bindings per request, not at module load. */
+export function getConfig() {
+  const result = configSchema.safeParse(env);
+
+  if (!result.success) {
+    const names = result.error.issues.map((issue) => issue.path.join('.'));
+
+    throw new Error(`Missing or invalid configuration: ${names.join(', ')}`);
+  }
+
+  return result.data;
+}
+
+export function getDatabase() {
+  return createDatabase(env.DB);
+}
