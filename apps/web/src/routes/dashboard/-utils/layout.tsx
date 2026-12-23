@@ -1,8 +1,10 @@
 import { defineResourceLayout } from '@jfdevelops/react-layout';
 import { reactNode } from '@jfdevelops/react-layout-adapter-zod';
+import { Logo } from '@inkling/ui/logo';
 import { Link } from '@tanstack/react-router';
-import { Activity, AtSign, ChartNoAxesCombined, Inbox, MailCheck, Settings } from 'lucide-react';
+import { Activity, AtSign, ChartNoAxesCombined, Inbox, Settings } from 'lucide-react';
 
+import { appLabel } from '../../../app-label';
 import { AccountMenu } from '../-components/account-menu';
 import {
   DashboardContent,
@@ -42,9 +44,7 @@ export const { createResourceConfig, createResourceLayout, createResourceLinks, 
       <composables.Layout>
         <composables.Sidebar>
           <div className="flex h-16 items-center gap-3 border-b px-5">
-            <div className="grid size-9 place-items-center rounded-xl bg-primary text-primary-foreground">
-              <MailCheck aria-hidden="true" className="size-5" />
-            </div>
+            <Logo className="size-9 shrink-0" label={appLabel} />
             <div>
               <p className="font-semibold leading-none">Inkling</p>
               <p className="mt-1 text-xs text-muted-foreground">Personal workspace</p>

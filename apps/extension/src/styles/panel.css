@@ -23,14 +23,9 @@
   margin: 3px 0 0;
 }
 
-.panel__mark {
-  align-items: center;
-  background: #171717;
-  border-radius: 9px;
-  color: #fff;
-  display: inline-flex;
+.panel__logo {
+  flex-shrink: 0;
   height: 34px;
-  justify-content: center;
   width: 34px;
 }
 

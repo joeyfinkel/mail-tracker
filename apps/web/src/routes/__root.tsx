@@ -1,5 +1,6 @@
 import { createRootRouteWithContext, HeadContent, Scripts } from '@tanstack/react-router';
 
+import { faviconLinks } from '../favicon';
 import type { DataClients } from '../integrations/data-clients';
 import { TanStackDevelopmentTools } from '../integrations/development-tools';
 import appCss from '../styles.css?url';
@@ -19,6 +20,7 @@ export const Route = createRootRouteWithContext<DataClients>()({
       },
     ],
     links: [
+      ...faviconLinks,
       {
         rel: 'stylesheet',
         href: appCss,

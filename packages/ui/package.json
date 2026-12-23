@@ -5,6 +5,9 @@
   "type": "module",
   "exports": {
     "./button": "./src/button.tsx",
+    "./icon-label": "./src/icon-label.ts",
+    "./logo": "./src/logo.tsx",
+    "./logo-mark": "./src/logo-mark.tsx",
     "./utils": "./src/utils.ts"
   },
   "scripts": {
