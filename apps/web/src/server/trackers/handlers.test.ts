@@ -7,11 +7,13 @@ import { createSession, findSession } from '../auth/session';
 
 import type { Database } from '../db/client';
 
-import { owners, trackerEvents, trackers } from '../db/schema';
+import { owners, trackerEvents, trackerLinks, trackers } from '../db/schema';
 
 import { handleExtensionAuthorize } from '../extension/authorize';
 
 import { createTracker } from './create';
+
+import { deleteTracker } from './delete';
 
 import { handleClick, handleCreateTracker, handlePixel } from './handlers';
 
@@ -224,5 +226,40 @@ describe('connecting the extension', () => {
 
     expect(login.pathname).toBe('/api/auth/google');
     expect(login.searchParams.get('returnTo')).toMatch(/^\/api\/extension\/authorize\?/);
+  });
+});
+
+describe('deleting a tracker', () => {
+  test('removes its links and activity, and leaves other trackers alone', async () => {
+    const deleted = await addTracker({ links: ['https://example.com/'], subject: 'Deleted' });
+    const kept = await addTracker({ subject: 'Kept' });
+
+    await recordOpen(database, readToken(deleted.pixelUrl), recipientVisit);
+    await recordClick(database, readToken(deleted.links[0]?.trackedUrl ?? ''), recipientVisit);
+    await recordOpen(database, readToken(kept.pixelUrl), recipientVisit);
+    await deleteTracker(database, { ownerId: 'owner', trackerId: deleted.trackerId });
+
+    expect((await readTrackers(database, 'owner', null)).items).toMatchObject([{ opens: 1, subject: 'Kept' }]);
+    expect((await readActivity(database, 'owner', null)).items).toHaveLength(1);
+    expect(await database.select().from(trackerLinks)).toHaveLength(0);
+  });
+
+  test('keeps the image working in emails that were already sent', async () => {
+    const { pixelUrl, trackerId } = await addTracker();
+
+    await deleteTracker(database, { ownerId: 'owner', trackerId });
+
+    const response = await handlePixel(recipientVisit, database, readToken(pixelUrl));
+
+    expect(response.headers.get('content-type')).toBe('image/gif');
+    expect(await database.select().from(trackerEvents)).toHaveLength(0);
+  });
+
+  test('refuses to delete a tracker of someone else', async () => {
+    const { trackerId } = await addTracker({ ownerId: 'other' });
+
+    await deleteTracker(database, { ownerId: 'owner', trackerId });
+
+    expect(await database.select().from(trackers)).toHaveLength(1);
   });
 });

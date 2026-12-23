@@ -138,4 +138,23 @@ describe('dashboard pages', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Keep' }));
     expect(screen.getByRole('button', { name: 'Disconnect me@example.com' })).toBeDefined();
   });
+
+  test('asks before deleting a tracker', async () => {
+    const tracker = {
+      id: 'tracker-1',
+      clicks: 0,
+      createdAt: new Date(),
+      opens: 2,
+      recipientEmails: ['maya@example.com'],
+      subject: 'Contract details',
+    };
+    const queryClient = createSeededQueryClient([{ data: createPage([tracker]), queryKey: trackersQuery.queryKey }]);
+
+    await renderPage(dashboardPageConfig.getComponent({ resource: 'trackers' }), queryClient);
+    fireEvent.click(screen.getByRole('button', { name: 'Delete the tracker for Contract details' }));
+
+    expect(screen.getByRole('button', { name: 'Delete tracker' })).toBeDefined();
+    fireEvent.click(screen.getByRole('button', { name: 'Keep' }));
+    expect(screen.getByRole('button', { name: 'Delete the tracker for Contract details' })).toBeDefined();
+  });
 });

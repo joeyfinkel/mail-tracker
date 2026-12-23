@@ -119,7 +119,7 @@ function PrivacyPage() {
           Inkling the next time it syncs.
         </li>
         <li>
-          <strong>Tracked emails and their activity</strong> stay until you ask for them to be deleted.
+          <strong>Tracked emails and their activity</strong> stay until you delete them on the Trackers page.
         </li>
         <li>
           <strong>Your account</strong> stays until you ask for it to be deleted.
