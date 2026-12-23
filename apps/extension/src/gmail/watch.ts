@@ -1,30 +1,33 @@
-import { findComposeBodies } from './adapter';
-
 const SETTLE_MS = 150;
 
-/**
- * Calls `mount` once for each open draft and its returned cleanup when the draft closes.
- * `mount` returns null when the draft is not ready, and is tried again after Gmail's next change.
- */
-export function watchComposes(mount: (body: HTMLElement) => (() => void) | null) {
-  const mounted = new Map<HTMLElement, () => void>();
+type WatchOptions = {
+  find: () => HTMLElement[];
+  /** Gmail can reuse an element for something else. A new key replaces what was mounted for the old one. */
+  getKey?: (element: HTMLElement) => unknown;
+  /** Returns its cleanup, or null when the element is not ready. It is then tried again after Gmail's next change. */
+  mount: (element: HTMLElement) => (() => void) | null;
+};
+
+/** Calls `mount` once for each element that `find` returns, and its cleanup when the element goes away. */
+export function watchElements({ find, getKey = (element) => element, mount }: WatchOptions) {
+  const mounted = new Map<HTMLElement, { key: unknown; unmount: () => void }>();
   let timer: ReturnType<typeof setTimeout> | undefined;
 
   function sync() {
     timer = undefined;
 
-    for (const [body, unmount] of mounted) {
-      if (!body.isConnected) {
+    for (const [element, { key, unmount }] of mounted) {
+      if (!element.isConnected || getKey(element) !== key) {
         unmount();
-        mounted.delete(body);
+        mounted.delete(element);
       }
     }
 
-    for (const body of findComposeBodies()) {
-      const unmount = mounted.has(body) ? null : mount(body);
+    for (const element of find()) {
+      const unmount = mounted.has(element) ? null : mount(element);
 
       if (unmount) {
-        mounted.set(body, unmount);
+        mounted.set(element, { key: getKey(element), unmount });
       }
     }
   }
@@ -41,7 +44,7 @@ export function watchComposes(mount: (body: HTMLElement) => (() => void) | null)
     observer.disconnect();
     clearTimeout(timer);
 
-    for (const unmount of mounted.values()) {
+    for (const { unmount } of mounted.values()) {
       unmount();
     }
 

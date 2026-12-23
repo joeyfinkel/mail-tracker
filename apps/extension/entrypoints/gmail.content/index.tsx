@@ -1,9 +1,16 @@
-import React from 'react';
-import ReactDOM from 'react-dom/client';
-
-import { placeBesideSend } from '@/src/gmail/adapter';
+import {
+  findComposeBodies,
+  findConversations,
+  placeBelowSubject,
+  placeBesideSend,
+  readAccountEmail,
+  readThreadId,
+} from '@/src/gmail/adapter';
 import { ComposeButton } from '@/src/gmail/compose-button';
-import { watchComposes } from '@/src/gmail/watch';
+import { ConversationStatus } from '@/src/gmail/conversation-status';
+import { mountInGmail } from '@/src/gmail/mount';
+import { watchElements } from '@/src/gmail/watch';
+import { ExtensionQueryProvider } from '@/src/providers/query';
 import '@/src/styles/base.css';
 import './style.css';
 
@@ -12,47 +19,49 @@ export default defineContentScript({
   runAt: 'document_idle',
   cssInjectionMode: 'ui',
   main(ctx) {
-    const stop = watchComposes((body) => {
-      // After an extension update this script lives on in open tabs but can no longer load anything. Checking also triggers `stop`.
-      if (ctx.isInvalid) {
-        return null;
-      }
+    const stopComposes = watchElements({
+      find: findComposeBodies,
+      mount(body) {
+        const cell = document.createElement('td');
 
-      const cell = document.createElement('td');
+        // After an extension update this script lives on in open tabs but can no longer load anything. Checking also stops it.
+        if (ctx.isInvalid || !placeBesideSend(body, cell)) {
+          return null;
+        }
 
-      if (!placeBesideSend(body, cell)) {
-        return null;
-      }
+        return mountInGmail(ctx, { anchor: cell, content: <ComposeButton body={body} />, name: 'inkling-compose' });
+      },
+    });
+    const stopConversations = watchElements({
+      find: findConversations,
+      getKey: readThreadId,
+      mount(subject) {
+        const account = readAccountEmail();
+        const threadId = readThreadId(subject);
 
-      const ui = createShadowRootUi(ctx, {
-        name: 'inkling-compose',
-        position: 'inline',
-        anchor: cell,
-        isolateEvents: true,
-        onMount(container) {
-          const root = ReactDOM.createRoot(container);
+        if (ctx.isInvalid || !account || !threadId) {
+          return null;
+        }
 
-          root.render(
-            <React.StrictMode>
-              <ComposeButton body={body} />
-            </React.StrictMode>,
-          );
+        const anchor = document.createElement('div');
 
-          return root;
-        },
-        onRemove(root) {
-          root?.unmount();
-        },
-      });
+        placeBelowSubject(subject, anchor);
 
-      void ui.then((mountable) => mountable.mount());
-
-      return () => {
-        void ui.then((mountable) => mountable.remove());
-        cell.remove();
-      };
+        return mountInGmail(ctx, {
+          anchor,
+          content: (
+            <ExtensionQueryProvider>
+              <ConversationStatus account={account} threadId={threadId} />
+            </ExtensionQueryProvider>
+          ),
+          name: 'inkling-conversation',
+        });
+      },
     });
 
-    ctx.onInvalidated(stop);
+    ctx.onInvalidated(() => {
+      stopComposes();
+      stopConversations();
+    });
   },
 });

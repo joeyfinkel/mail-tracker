@@ -8,11 +8,15 @@ import { trackerLinks, trackers } from '../db/schema';
 
 const linkUrl = z.url({ protocol: /^https?$/ }).max(2048);
 
+/** Gmail's conversation IDs are hexadecimal. */
+export const threadIdSchema = z.string().regex(/^[\da-f]{1,32}$/);
+
 export const createTrackerSchema = z.object({
   links: z.array(linkUrl).max(20).default([]),
   recipientEmails: z.array(z.email().toLowerCase()).min(1).max(100),
   senderEmail: z.email().toLowerCase().optional(),
   subject: z.string().trim().max(998).optional(),
+  threadId: threadIdSchema.optional(),
 });
 
 type CreateTrackerInput = {
@@ -37,6 +41,7 @@ export async function createTracker(database: Database, { appOrigin, now = new D
     publicToken,
     senderEmail: tracker.senderEmail ?? null,
     subject: tracker.subject || null,
+    threadId: tracker.threadId ?? null,
     recipientEmails: Array.from(new Set(tracker.recipientEmails)),
     createdAt: now,
   });

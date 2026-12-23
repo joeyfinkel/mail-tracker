@@ -32,3 +32,42 @@ body {
   width: 200px;
   z-index: 1;
 }
+
+.conversation-status {
+  align-items: center;
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--ink);
+  display: inline-flex;
+  flex-wrap: wrap;
+  font-family: "Google Sans", Roboto, system-ui, sans-serif;
+  font-size: 13px;
+  gap: 6px 14px;
+  line-height: 1.4;
+  margin: 2px 0 10px 72px;
+  padding: 6px 14px 6px 10px;
+}
+
+.conversation-status__item {
+  color: var(--muted-foreground);
+}
+
+.conversation-status__item[data-active="true"],
+.conversation-status__item[data-urgent="true"] {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.conversation-status__link {
+  background: none;
+  border: 0;
+  color: var(--drop-bright);
+  cursor: pointer;
+  font: inherit;
+  padding: 0;
+}
+
+.conversation-status__link:hover {
+  text-decoration: underline;
+}

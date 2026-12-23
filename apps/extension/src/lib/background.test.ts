@@ -59,6 +59,19 @@ describe('background requests', () => {
     expect(fetcher.mock.calls[0]?.[1]?.headers).toMatchObject({ Authorization: 'Bearer token' });
   });
 
+  test('reads a conversation, and nothing without a session', async () => {
+    const request: ExtensionRequest = { type: 'get-conversation', account: 'me@example.com', threadId: '18c2f' };
+
+    expect(await handleExtensionRequest(request)).toEqual({ ok: true, conversation: null });
+    expect(fetcher).not.toHaveBeenCalled();
+
+    stored.set('session', connection);
+    fetcher.mockResolvedValue(Response.json({ engagement: null, waiting: null }));
+
+    expect(await handleExtensionRequest(request)).toEqual({ ok: true, conversation: { engagement: null, waiting: null } });
+    expect(String(fetcher.mock.calls[0]?.[0])).toContain('/api/conversations?account=me%40example.com&threadId=18c2f');
+  });
+
   test('forgets a session the server no longer accepts', async () => {
     stored.set('session', connection);
     fetcher.mockResolvedValue(new Response(null, { status: 401 }));

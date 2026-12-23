@@ -33,6 +33,16 @@ describe('Gmail adapter', () => {
     expect(readCompose(getBody())).toEqual({ recipientEmails: ['person@example.com'], subject: 'Quarterly update' });
   });
 
+  test('knows the conversation of an inline reply, but not of a separate draft window', () => {
+    const conversation = '<h2 data-legacy-thread-id="18c2f">Update</h2>';
+
+    document.body.innerHTML = `<main>${conversation}${createDraft('class="M9"')}</main>`;
+    expect(readCompose(getBody()).threadId).toBe('18c2f');
+
+    document.body.innerHTML = `<main>${conversation}</main>${createDraft('role="dialog"')}`;
+    expect(readCompose(getBody()).threadId).toBeUndefined();
+  });
+
   test('reads the account from the account button, or else from the end of the title', () => {
     document.title = 'Ask maya@example.com - me@example.com - Example Mail';
 

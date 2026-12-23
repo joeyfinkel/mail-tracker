@@ -1,6 +1,8 @@
 import { describe, expect, test } from 'vitest';
 
-import { formatDuration, formatRate, formatRecipients, formatRelativeTime } from './format';
+import { formatRelativeTime } from '@inkling/ui/format-relative-time';
+
+import { formatDuration, formatRate, formatRecipients } from './format';
 
 const MINUTE = 60_000;
 
