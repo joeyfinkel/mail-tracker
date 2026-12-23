@@ -4,7 +4,7 @@ import { formatDuration, formatRate } from '../../-utils/format';
 
 export function AccountPerformance({ accounts }: { accounts: Overview['accounts'] }) {
   return (
-    <section aria-label="Performance by account" className="overflow-x-auto rounded-xl border bg-background">
+    <section aria-label="Performance by account" className="relative overflow-x-auto rounded-xl border bg-background">
       <table className="w-full text-left text-sm">
         <thead className="border-b text-xs text-muted-foreground">
           <tr>
