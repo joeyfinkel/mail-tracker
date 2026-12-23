@@ -10,6 +10,14 @@
   "preview_urls": false,
   "vars": { "APP_ORIGIN": "https://mailinkling.com" },
   "observability": { "enabled": true },
-  // Omitting database_id lets Wrangler create the database on the first deploy.
-  "d1_databases": [{ "binding": "DB", "database_name": "inkling", "migrations_dir": "migrations" }]
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "inkling",
+      "database_id": "a5e8355e-94c2-42e1-aa4b-ffb7463c8a28",
+      // Local development uses this key, which keeps it separate from the live database.
+      "preview_database_id": "DB",
+      "migrations_dir": "migrations"
+    }
+  ]
 }
