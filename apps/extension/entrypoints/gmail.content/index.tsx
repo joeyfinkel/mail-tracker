@@ -13,6 +13,11 @@ export default defineContentScript({
   cssInjectionMode: 'ui',
   main(ctx) {
     const stop = watchComposes((body) => {
+      // After an extension update this script lives on in open tabs but can no longer load anything. Checking also triggers `stop`.
+      if (ctx.isInvalid) {
+        return null;
+      }
+
       const cell = document.createElement('td');
 
       if (!placeBesideSend(body, cell)) {
