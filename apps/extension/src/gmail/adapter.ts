@@ -1,3 +1,5 @@
+import type { TrackedLink } from '@/src/lib/messages';
+
 /*
  * Gmail has no public page API, so every assumption about its markup lives in this file.
  * Class names are Gmail's own and do not change with the display language.
@@ -10,6 +12,10 @@ const TOOLBAR_ROW = '.btC';
 const ACCOUNT_BUTTON = 'a[href*="accounts.google.com/SignOutOptions"]';
 const CONVERSATION_SUBJECT = 'h2[data-legacy-thread-id]';
 const CONVERSATION_HEADER = '.ha';
+const QUOTED_MESSAGE = '.gmail_quote';
+// The server accepts no more than this for one email.
+const MAX_LINKS = 20;
+const MAX_LINK_LENGTH = 2048;
 const EMAIL = /[^\s()<>:]+@[^\s()<>:]+\.[^\s()<>:]+/g;
 
 function readEmail(element: Element) {
@@ -99,6 +105,36 @@ export function placeBesideSend(body: HTMLElement, element: HTMLElement) {
   sendCell.after(element);
 
   return true;
+}
+
+function looksLikeAddress(text: string) {
+  return /^(https?:\/\/|www\.)|^[\w-]+(\.[\w-]+)+(\/\S*)?$/i.test(text.trim());
+}
+
+/**
+ * Finds the links in a draft that can be tracked. A link whose text is itself an address stays as it is: when it leads
+ * somewhere else, email providers treat the message as phishing.
+ */
+function findTrackableLinks(body: HTMLElement) {
+  return Array.from(body.querySelectorAll<HTMLAnchorElement>('a[href]')).filter(
+    (link) =>
+      /^https?:$/.test(link.protocol) &&
+      link.href.length <= MAX_LINK_LENGTH &&
+      !link.closest(QUOTED_MESSAGE) &&
+      !looksLikeAddress(link.textContent ?? ''),
+  );
+}
+
+export function readLinks(body: HTMLElement) {
+  return Array.from(new Set(findTrackableLinks(body).map((link) => link.href))).slice(0, MAX_LINKS);
+}
+
+export function replaceLinks(body: HTMLElement, trackedLinks: TrackedLink[]) {
+  const trackedUrls = new Map(trackedLinks.map(({ trackedUrl, url }) => [url, trackedUrl]));
+
+  for (const link of findTrackableLinks(body)) {
+    link.href = trackedUrls.get(link.href) ?? link.href;
+  }
 }
 
 export function hasTrackerPixel(body: HTMLElement) {

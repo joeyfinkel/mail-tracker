@@ -54,9 +54,10 @@ function PrivacyPage() {
 
       <h3>When you track an email</h3>
       <p>
-        The browser extension reads the recipients and subject of a draft, and which Gmail account it is sent from, only when you click its
-        button. For a reply, it also reads Gmail&apos;s ID for the conversation. Inkling stores those and the time, along with any links you
-        choose to track. It then adds an invisible image to the email.
+        The browser extension reads the recipients, subject and links of a draft, and which Gmail account it is sent from, only when you
+        click its button. For a reply, it also reads Gmail&apos;s ID for the conversation. Inkling stores those and the time. It then adds
+        an invisible image to the email, and makes its links pass through Inkling on the way to their pages. Links that show their own
+        address, and links in quoted messages, are left alone and not stored.
       </p>
 
       <h3>When you open a conversation in Gmail</h3>
@@ -126,7 +127,8 @@ function PrivacyPage() {
           Inkling the next time it syncs.
         </li>
         <li>
-          <strong>Tracked emails and their activity</strong> stay until you delete them on the Trackers page.
+          <strong>Tracked emails and their activity</strong> stay until you delete them on the Trackers page. Only the addresses its links
+          lead to are kept after that, so links in emails you already sent do not break.
         </li>
         <li>
           <strong>Your account</strong> stays until you ask for it to be deleted.

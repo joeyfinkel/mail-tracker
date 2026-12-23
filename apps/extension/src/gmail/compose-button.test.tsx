@@ -31,17 +31,22 @@ afterEach(cleanup);
 
 test('tracks its own draft and then shows that it is tracked', async () => {
   const pixelUrl = 'https://mail.example.com/t/a/pixel.gif';
+  const trackedUrl = 'https://mail.example.com/t/b/click';
+  const url = 'https://example.com/proposal?a=1';
 
-  sendExtensionRequest.mockResolvedValue({ ok: true, tracker: { pixelUrl, trackerId: '1' } });
+  sendExtensionRequest.mockResolvedValue({ ok: true, tracker: { links: [{ trackedUrl, url }], pixelUrl, trackerId: '1' } });
 
   const body = renderDraft();
 
+  body.innerHTML = `Here is <a href="${url}">the proposal</a>`;
   fireEvent.click(screen.getByRole('button', { name: 'Track this email' }));
 
   expect((await screen.findByRole<HTMLButtonElement>('button', { name: 'This email is tracked' })).disabled).toBe(true);
   expect(body.querySelector('img')?.src).toBe(pixelUrl);
+  expect(body.querySelector('a')?.href).toBe(trackedUrl);
   expect(sendExtensionRequest).toHaveBeenCalledWith({
     type: 'create-tracker',
+    links: [url],
     recipientEmails: ['maya@example.com'],
     senderEmail: 'me@example.com',
     subject: undefined,

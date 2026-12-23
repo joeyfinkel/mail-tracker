@@ -36,6 +36,13 @@
       "when": 1798054998670,
       "tag": "0004_tracker_thread",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "6",
+      "when": 1798055579793,
+      "tag": "0005_tracker_deletion",
+      "breakpoints": true
     }
   ]
 }

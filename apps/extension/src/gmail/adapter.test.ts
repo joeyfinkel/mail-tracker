@@ -1,6 +1,15 @@
 import { beforeEach, describe, expect, test } from 'vitest';
 
-import { findComposeBodies, hasTrackerPixel, insertTrackerPixel, placeBesideSend, readAccountEmail, readCompose } from './adapter';
+import {
+  findComposeBodies,
+  hasTrackerPixel,
+  insertTrackerPixel,
+  placeBesideSend,
+  readAccountEmail,
+  readCompose,
+  readLinks,
+  replaceLinks,
+} from './adapter';
 
 function createDraft(attributes: string) {
   return `
@@ -118,5 +127,26 @@ describe('Gmail adapter', () => {
     body.innerHTML = '<img src="https://ci3.googleusercontent.com/meips/abc#https://tracker.example/t/123/pixel.gif">';
 
     expect(hasTrackerPixel(body)).toBe(true);
+  });
+
+  test('tracks only links that would not look like phishing or belong to someone else', () => {
+    const body = getBody();
+
+    body.innerHTML = `
+      <a id="text" href="https://example.com/a">the proposal</a>
+      <a href="https://example.com/a">the same page</a>
+      <a href="https://example.com/b">https://example.com/b</a>
+      <a href="https://example.com/c">example.com/c</a>
+      <a href="mailto:maya@example.com">Maya</a>
+      <a href="https://example.com/${'x'.repeat(2048)}">too long</a>
+      <div class="gmail_quote"><a href="https://example.com/d">quoted</a></div>
+    `;
+
+    expect(readLinks(body)).toEqual(['https://example.com/a']);
+
+    replaceLinks(body, [{ trackedUrl: 'https://tracker.example/t/1/click', url: 'https://example.com/a' }]);
+
+    expect(Array.from(body.querySelectorAll('a'), (link) => link.href).filter((href) => href.includes('tracker.example'))).toHaveLength(2);
+    expect(body.querySelector('a#text')?.textContent).toBe('the proposal');
   });
 });

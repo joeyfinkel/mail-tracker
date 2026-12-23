@@ -1,0 +1,1 @@
+ALTER TABLE `trackers` ADD `deleted_at` integer;

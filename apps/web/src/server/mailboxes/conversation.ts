@@ -52,6 +52,7 @@ async function readEngagement(database: Database, { account, ownerId, threadId }
     .where(
       and(
         eq(trackers.ownerId, ownerId),
+        isNull(trackers.deletedAt),
         eq(trackers.senderEmail, account),
         or(eq(trackers.threadId, threadId), and(isNull(trackers.threadId), wasSentHere)),
       ),

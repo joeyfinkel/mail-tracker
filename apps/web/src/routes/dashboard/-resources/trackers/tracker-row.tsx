@@ -26,7 +26,7 @@ export function TrackerRow({ tracker }: { tracker: Tracker }) {
             <div>
               <p className="font-medium">Delete the tracker for “{subject}”?</p>
               <p className="mt-1 text-muted-foreground">
-                Its opens and clicks are deleted too. This cannot be undone. The email itself is not affected.
+                Its opens and clicks are deleted too. This cannot be undone. The email itself is not affected, and its links keep working.
               </p>
               {deletion.isError ? (
                 <p className="mt-1 text-destructive" role="alert">

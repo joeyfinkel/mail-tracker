@@ -40,7 +40,7 @@ function paginate<Row extends { id: string }>(rows: Row[], getTime: (row: Row) =
 }
 
 export function isInScope({ account, ownerId }: AccountScope) {
-  return and(eq(trackers.ownerId, ownerId), account ? eq(trackers.senderEmail, account) : undefined);
+  return and(eq(trackers.ownerId, ownerId), isNull(trackers.deletedAt), account ? eq(trackers.senderEmail, account) : undefined);
 }
 
 const isCounted = eq(trackerEvents.classification, 'counted');

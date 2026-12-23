@@ -1,4 +1,6 @@
 // @vitest-environment node
+import { eq } from 'drizzle-orm';
+
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest';
 
 import { createTestDatabase } from '../../test/database';
@@ -259,7 +261,7 @@ describe('connecting the extension', () => {
 });
 
 describe('deleting a tracker', () => {
-  test('removes its links and activity, and leaves other trackers alone', async () => {
+  test('removes its details and activity, and leaves other trackers alone', async () => {
     const deleted = await addTracker({ links: ['https://example.com/'], subject: 'Deleted' });
     const kept = await addTracker({ subject: 'Kept' });
 
@@ -270,7 +272,9 @@ describe('deleting a tracker', () => {
 
     expect((await readTrackers(database, { ownerId: 'owner' }, null)).items).toMatchObject([{ opens: 1, subject: 'Kept' }]);
     expect((await readActivity(database, { ownerId: 'owner' }, null)).items).toHaveLength(1);
-    expect(await database.select().from(trackerLinks)).toHaveLength(0);
+    expect(await database.select().from(trackers).where(eq(trackers.id, deleted.trackerId))).toMatchObject([
+      { recipientEmails: [], senderEmail: null, subject: null },
+    ]);
   });
 
   test('keeps the image working in emails that were already sent', async () => {
@@ -284,11 +288,25 @@ describe('deleting a tracker', () => {
     expect(await database.select().from(trackerEvents)).toHaveLength(0);
   });
 
-  test('refuses to delete a tracker of someone else', async () => {
-    const { trackerId } = await addTracker({ ownerId: 'other' });
+  test('keeps links working in emails that were already sent, without recording clicks', async () => {
+    const { links, trackerId } = await addTracker({ links: ['https://example.com/doc'] });
 
     await deleteTracker(database, { ownerId: 'owner', trackerId });
 
-    expect(await database.select().from(trackers)).toHaveLength(1);
+    const response = await handleClick(recipientVisit, database, readToken(links[0]?.trackedUrl ?? ''));
+
+    expect(response.headers.get('location')).toBe('https://example.com/doc');
+    expect(await database.select().from(trackerEvents)).toHaveLength(0);
+    expect(await database.select().from(trackerLinks)).toHaveLength(1);
+  });
+
+  test('refuses to delete a tracker of someone else', async () => {
+    const { pixelUrl, trackerId } = await addTracker({ ownerId: 'other' });
+
+    await recordOpen(database, readToken(pixelUrl), recipientVisit);
+    await deleteTracker(database, { ownerId: 'owner', trackerId });
+
+    expect(await database.select().from(trackers)).toMatchObject([{ deletedAt: null, subject: 'Hello' }]);
+    expect(await database.select().from(trackerEvents)).toHaveLength(1);
   });
 });

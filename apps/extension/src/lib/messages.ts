@@ -2,7 +2,10 @@ export type ExtensionSession = {
   accountEmail: string;
 };
 
+export type TrackedLink = { trackedUrl: string; url: string };
+
 export type TrackerArtifact = {
+  links: TrackedLink[];
   pixelUrl: string;
   trackerId: string;
 };
@@ -22,6 +25,7 @@ export type ExtensionRequest =
   | ({ type: 'get-conversation' } & ConversationReference)
   | {
       type: 'create-tracker';
+      links?: string[];
       recipientEmails: string[];
       senderEmail?: string | undefined;
       subject?: string | undefined;

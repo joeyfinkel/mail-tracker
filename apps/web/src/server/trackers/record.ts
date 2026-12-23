@@ -56,7 +56,7 @@ export async function recordOpen(database: Database, publicToken: string, reques
   const [tracker] = await database
     .select({ createdAt: trackers.createdAt, trackerId: trackers.id })
     .from(trackers)
-    .where(eq(trackers.publicToken, publicToken));
+    .where(and(eq(trackers.publicToken, publicToken), isNull(trackers.deletedAt)));
 
   if (tracker) {
     await recordEvent(database, request, { ...tracker, linkId: null }, now);
@@ -66,13 +66,23 @@ export async function recordOpen(database: Database, publicToken: string, reques
 /** Records the click and returns its destination, or null when the token is unknown. */
 export async function recordClick(database: Database, publicToken: string, request: Request, now = new Date()) {
   const [link] = await database
-    .select({ createdAt: trackers.createdAt, linkId: trackerLinks.id, trackerId: trackers.id, url: trackerLinks.url })
+    .select({
+      createdAt: trackers.createdAt,
+      deletedAt: trackers.deletedAt,
+      linkId: trackerLinks.id,
+      trackerId: trackers.id,
+      url: trackerLinks.url,
+    })
     .from(trackerLinks)
     .innerJoin(trackers, eq(trackers.id, trackerLinks.trackerId))
     .where(eq(trackerLinks.publicToken, publicToken));
 
   if (!link) {
     return null;
+  }
+
+  if (link.deletedAt) {
+    return link.url;
   }
 
   try {
