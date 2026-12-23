@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     "./button": "./src/button.tsx",
+    "./command": "./src/command.tsx",
     "./format-relative-time": "./src/format-relative-time.ts",
     "./icon-label": "./src/icon-label.ts",
     "./logo": "./src/logo.tsx",

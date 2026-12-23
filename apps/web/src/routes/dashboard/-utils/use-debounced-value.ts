@@ -1,0 +1,14 @@
+import { useEffect, useState } from 'react';
+
+/** Follows a value once it has stopped changing for `delayMs`. */
+export function useDebouncedValue<Value>(value: Value, delayMs: number) {
+  const [debouncedValue, setDebouncedValue] = useState(value);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedValue(value), delayMs);
+
+    return () => clearTimeout(timer);
+  }, [delayMs, value]);
+
+  return debouncedValue;
+}
