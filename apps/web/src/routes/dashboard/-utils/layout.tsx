@@ -1,6 +1,15 @@
 import { defineResourceLayout } from '@jfdevelops/react-layout';
 import { reactNode } from '@jfdevelops/react-layout-adapter-zod';
 import { Logo } from '@inkling/ui/logo';
+import {
+  SidebarContent,
+  SidebarFooter,
+  SidebarGroup,
+  SidebarGroupLabel,
+  SidebarHeader,
+  SidebarMenu,
+  SidebarTrigger,
+} from '@inkling/ui/sidebar';
 import { Link } from '@tanstack/react-router';
 import { Activity, AtSign, ChartNoAxesCombined, Inbox, Search, Settings } from 'lucide-react';
 
@@ -14,6 +23,8 @@ import {
   DashboardResourceLayout,
   DashboardSidebar,
 } from '../-components/layout';
+import { NavigationLink } from '../-components/navigation-link';
+import { SearchLink } from '../-components/search-link';
 
 export const { createResourceConfig, createResourceLayout, createResourceLinks, resources, Shell } = defineResourceLayout.withLayout({
   resources: ['overview', 'activity', 'followUps', 'trackers', 'search', 'settings'],
@@ -44,39 +55,46 @@ export const { createResourceConfig, createResourceLayout, createResourceLinks, 
     render: (_props, { children, composables }) => (
       <composables.Layout>
         <composables.Sidebar>
-          <div className="flex h-16 items-center gap-3 border-b border-sidebar-border px-5">
+          <SidebarHeader className="h-16 flex-row items-center gap-3 overflow-hidden border-b border-sidebar-border px-2.5">
             <Logo className="size-9 shrink-0" label={appLabel} />
-            <div>
+            <div className="whitespace-nowrap group-data-[collapsible=icon]:hidden">
               <p className="font-semibold leading-none">Inkling</p>
               <p className="mt-1 text-xs text-sidebar-muted-foreground">Personal workspace</p>
             </div>
-          </div>
+          </SidebarHeader>
 
-          <nav aria-label="Dashboard" className="flex gap-1 overflow-x-auto p-3 md:block md:space-y-1">
-            {dashboardNavigation.flatMap((group) =>
-              group.links.map((item) => {
-                const Icon = navigationIcons[item.resource];
-                const destination = item.resource === 'overview' ? '/dashboard' : `/dashboard/${item.resource}`;
+          <SidebarContent aria-label="Dashboard">
+            {dashboardNavigation.map((group, index) => (
+              <SidebarGroup key={group.label ?? index}>
+                {group.label ? <SidebarGroupLabel>{group.label}</SidebarGroupLabel> : null}
+                <SidebarMenu>
+                  {group.links.map((item) => (
+                    <NavigationLink
+                      icon={navigationIcons[item.resource]}
+                      isExact={item.resource === 'overview'}
+                      key={item.resource}
+                      label={item.label}
+                      to={item.resource === 'overview' ? '/dashboard' : `/dashboard/${item.resource}`}
+                    />
+                  ))}
+                </SidebarMenu>
+              </SidebarGroup>
+            ))}
+          </SidebarContent>
 
-                return (
-                  <Link
-                    activeOptions={{ exact: item.resource === 'overview' }}
-                    className="flex shrink-0 items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-sidebar-muted-foreground transition-colors not-data-[status=active]:hover:bg-sidebar-border not-data-[status=active]:hover:text-sidebar-foreground data-[status=active]:bg-sidebar-accent data-[status=active]:text-sidebar-accent-foreground"
-                    key={item.resource}
-                    to={destination}
-                  >
-                    <Icon aria-hidden="true" className="size-4" />
-                    {item.label}
-                  </Link>
-                );
-              }),
-            )}
-          </nav>
+          <SidebarFooter className="border-t border-sidebar-border">
+            <AccountMenu />
+          </SidebarFooter>
         </composables.Sidebar>
 
         <composables.Content>
           <composables.Header>
-            <AccountMenu />
+            <SidebarTrigger />
+            <Link className="flex items-center gap-2 font-semibold md:hidden" to="/dashboard">
+              <Logo className="size-7" label={appLabel} />
+              Inkling
+            </Link>
+            <SearchLink />
           </composables.Header>
           {children}
         </composables.Content>
