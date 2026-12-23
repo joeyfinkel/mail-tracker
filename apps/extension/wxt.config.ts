@@ -1,12 +1,25 @@
 import { defineConfig } from 'wxt';
 
+import { labelIcons } from './label-icons';
+
+import { getAppLabel, getAppOrigin } from './src/lib/build-environment';
+
+const label = getAppLabel(process.env);
+
 export default defineConfig({
   modules: ['@wxt-dev/module-react'],
+  hooks: {
+    'build:publicAssets': async (_wxt, files) => {
+      if (label) {
+        await labelIcons(files, label);
+      }
+    },
+  },
   manifest: () => ({
     name: 'Inkling',
     description: 'Track email activity and view context without leaving Gmail.',
     permissions: ['identity', 'storage'],
-    host_permissions: ['https://mail.google.com/*', `${process.env.WXT_APP_ORIGIN ?? 'https://inkling.dev.mailinkling.com'}/*`],
+    host_permissions: ['https://mail.google.com/*', `${getAppOrigin(process.env)}/*`],
     action: {
       default_title: 'Open Inkling',
     },

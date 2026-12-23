@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button } from '@inkling/ui/button';
 import { Logo } from '@inkling/ui/logo';
 import { cn } from '@inkling/ui/utils';
+import { appLabel } from '@/src/lib/app-origin';
 import { sendExtensionRequest } from '@/src/lib/runtime';
 import { extensionSessionQuery } from '@/src/queries/session';
 
@@ -32,7 +33,7 @@ function ExtensionPanel({ compact = false }: ExtensionPanelProps) {
   return (
     <main className={cn('panel', compact && 'panel--compact')}>
       <header className="panel__header">
-        <Logo className="panel__logo" />
+        <Logo className="panel__logo" label={appLabel} />
         <div>
           <strong>Inkling</strong>
           <p>{session?.accountEmail ?? 'Not connected'}</p>

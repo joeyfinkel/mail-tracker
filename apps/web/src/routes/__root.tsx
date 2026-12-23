@@ -1,5 +1,6 @@
 import { createRootRouteWithContext, HeadContent, Scripts } from '@tanstack/react-router';
 
+import { faviconLinks } from '../favicon';
 import type { DataClients } from '../integrations/data-clients';
 import { TanStackDevelopmentTools } from '../integrations/development-tools';
 import appCss from '../styles.css?url';
@@ -19,9 +20,7 @@ export const Route = createRootRouteWithContext<DataClients>()({
       },
     ],
     links: [
-      { rel: 'icon', href: '/favicon.ico', sizes: '48x48' },
-      { rel: 'icon', href: '/favicon.svg', type: 'image/svg+xml' },
-      { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' },
+      ...faviconLinks,
       {
         rel: 'stylesheet',
         href: appCss,
