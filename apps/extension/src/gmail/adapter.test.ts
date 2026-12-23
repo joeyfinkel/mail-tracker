@@ -39,6 +39,22 @@ describe('Gmail adapter', () => {
     expect(findComposeBodies()).toHaveLength(2);
   });
 
+  test("ignores Gmail's AI prompt in the same draft", () => {
+    const prompt = document.createElement('div');
+
+    prompt.setAttribute('role', 'textbox');
+    prompt.setAttribute('contenteditable', 'true');
+    getBody().before(prompt);
+
+    expect(findComposeBodies()).toEqual([]);
+
+    const message = prompt.nextElementSibling;
+
+    message?.setAttribute('g_editable', 'true');
+
+    expect(findComposeBodies()).toEqual([message]);
+  });
+
   test('ignores markup it does not recognize', () => {
     document.body.innerHTML = '<main><div role="textbox" contenteditable="true"></div></main>';
 
