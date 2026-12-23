@@ -5,9 +5,11 @@ import { createTestDatabase } from '../../test/database';
 
 import type { Database } from '../db/client';
 
-import { owners, sessions } from '../db/schema';
+import { mailboxes, owners, sessions } from '../db/schema';
 
-import { handleLogin, handleLoginCallback, handleLogout } from './handlers';
+import { GMAIL_SCOPE } from './google';
+
+import { handleLogin, handleLoginCallback, handleLogout, handleMailboxAuthorize } from './handlers';
 
 import { SESSION_LIFETIME_SECONDS, createSession, findSession } from './session';
 
@@ -182,5 +184,80 @@ describe('logout', () => {
 
     expect(logout.status).toBe(403);
     expect(await findSession(database, requestWithCookie(cookie))).not.toBeNull();
+  });
+});
+
+describe('connecting a mailbox', () => {
+  const encryptionKey = Buffer.alloc(32, 7).toString('base64');
+
+  async function connectMailbox(tokens: Record<string, unknown>, { hasSession = true } = {}) {
+    const sessionCookie = readSetCookie((await logIn()).response, '__Host-session');
+    const start = await handleMailboxAuthorize(
+      requestWithCookie(sessionCookie, { method: 'POST', headers: { origin: config.APP_ORIGIN } }),
+      { config, database },
+    );
+    const authorization = new URL(start.headers.get('location') ?? '');
+    const payload = {
+      aud: config.GOOGLE_CLIENT_ID,
+      email: 'second@example.com',
+      email_verified: true,
+      exp: Date.now() / 1000 + 600,
+      iss: 'https://accounts.google.com',
+      nonce: authorization.searchParams.get('nonce'),
+      sub: 'google-2',
+    };
+    const idToken = `header.${Buffer.from(JSON.stringify(payload)).toString('base64url')}.signature`;
+    const callback = new URL('/api/oauth/google/callback', config.APP_ORIGIN);
+
+    callback.searchParams.set('code', 'code');
+    callback.searchParams.set('state', authorization.searchParams.get('state') ?? '');
+
+    const cookie = [readSetCookie(start, '__Host-login'), ...(hasSession ? [sessionCookie] : [])].join('; ');
+    const onMailboxConnected = vi.fn();
+    const response = await handleLoginCallback(new Request(callback, { headers: { cookie } }), {
+      config,
+      database,
+      encryptionKey,
+      fetcher: async () => Response.json({ id_token: idToken, ...tokens }),
+      onMailboxConnected,
+    });
+
+    return { authorization, onMailboxConnected, response };
+  }
+
+  test('saves another Google account without changing who is signed in', async () => {
+    const { authorization, onMailboxConnected, response } = await connectMailbox({
+      refresh_token: 'refresh',
+      scope: `openid ${GMAIL_SCOPE}`,
+    });
+    const [mailbox] = await database.select().from(mailboxes);
+
+    expect(authorization.searchParams.get('access_type')).toBe('offline');
+    expect(authorization.searchParams.get('scope')).toContain(GMAIL_SCOPE);
+    expect(response.headers.get('location')).toBe('https://mail.example.com/dashboard/settings?mailbox=connected');
+    expect(readSetCookie(response, '__Host-session')).toBe('');
+    expect(mailbox).toMatchObject({ email: 'second@example.com', ownerId: 'owner', status: 'importing' });
+    expect(mailbox?.encryptedRefreshToken).not.toContain('refresh');
+    expect(onMailboxConnected).toHaveBeenCalledWith(mailbox?.id);
+  });
+
+  test.each([
+    ['the Gmail permission was not granted', { refresh_token: 'refresh', scope: 'openid' }, {}, '/dashboard/settings?mailbox=permission'],
+    ['Google sent no refresh token', { scope: GMAIL_SCOPE }, {}, '/dashboard/settings?mailbox=failed'],
+    ['the session has ended', { refresh_token: 'refresh', scope: GMAIL_SCOPE }, { hasSession: false }, '/'],
+  ])('saves nothing when %s', async (_case, tokens, options, path) => {
+    const { response } = await connectMailbox(tokens, options);
+
+    expect(response.headers.get('location')).toBe(`${config.APP_ORIGIN}${path}`);
+    expect(await database.select().from(mailboxes)).toHaveLength(0);
+  });
+
+  test('needs a session and a request from this site', async () => {
+    const cookie = readSetCookie((await logIn()).response, '__Host-session');
+    const foreign = requestWithCookie(cookie, { method: 'POST', headers: { origin: 'https://evil.example.com' } });
+    const anonymous = new Request(config.APP_ORIGIN, { method: 'POST', headers: { origin: config.APP_ORIGIN } });
+
+    expect((await handleMailboxAuthorize(foreign, { config, database })).status).toBe(403);
+    expect((await handleMailboxAuthorize(anonymous, { config, database })).status).toBe(403);
   });
 });

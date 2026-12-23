@@ -10,6 +10,9 @@ OWNER_EMAIL=you@example.com
 # The extension's Connect button names its origin when it is missing here.
 EXTENSION_REDIRECT_ORIGINS=
 
+# Encrypts stored Gmail access. Create one with `openssl rand -base64 32`. Changing it means reconnecting every mailbox.
+TOKEN_ENCRYPTION_KEY=
+
 # OAuth client (type: Web application) from Google Cloud Console.
 # Its redirect URI must be APP_ORIGIN followed by /api/oauth/google/callback.
 GOOGLE_CLIENT_ID=

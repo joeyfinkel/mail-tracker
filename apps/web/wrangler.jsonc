@@ -3,11 +3,13 @@
   "name": "inkling",
   "compatibility_date": "2025-09-02",
   "compatibility_flags": ["nodejs_compat"],
-  "main": "@tanstack/react-start/server-entry",
+  "main": "src/server.ts",
   // The custom domain is the only public address, so links in sent emails never depend on a workers.dev name.
   "routes": [{ "pattern": "mailinkling.com", "custom_domain": true }],
   "workers_dev": false,
   "preview_urls": false,
+  // Gmail changes reach the dashboard within about two minutes.
+  "triggers": { "crons": ["*/2 * * * *"] },
   "vars": { "APP_ORIGIN": "https://mailinkling.com" },
   "observability": { "enabled": true },
   "d1_databases": [

@@ -1,6 +1,7 @@
-import { screen } from '@testing-library/react';
+import { fireEvent, screen } from '@testing-library/react';
 import { describe, expect, test } from 'vitest';
 
+import { type Mailbox, type Waiting, mailboxesQuery, waitingQuery } from '../../../queries/mailboxes';
 import { type ActivityEvent, type Overview, activityQuery, overviewQuery, trackersQuery } from '../../../queries/trackers';
 import { createSeededQueryClient, renderPage } from '../../../test/render';
 import { overviewPageConfig } from '../-resources/overview/config';
@@ -25,6 +26,29 @@ const emptyOverview: Overview = {
   quietTrackers: [],
   recentEvents: [],
   trackedCount: 0,
+};
+
+const mailbox: Mailbox = { id: 'mailbox-1', email: 'me@example.com', messageCount: 1200, status: 'current', syncedAt: new Date() };
+
+const waiting: Waiting = {
+  onOthers: { items: [], total: 0 },
+  onOwner: {
+    items: [
+      {
+        direction: 'inbound',
+        fromEmail: 'maya@example.com',
+        fromName: 'Maya Chen',
+        mailboxEmail: 'me@example.com',
+        mailboxId: 'mailbox-1',
+        sentAt: new Date(),
+        snippet: 'Can you sign this?',
+        subject: 'Contract details',
+        threadId: 'thread-1',
+        toEmails: ['me@example.com'],
+      },
+    ],
+    total: 1,
+  },
 };
 
 function createPage(items: unknown[]) {
@@ -76,5 +100,42 @@ describe('dashboard pages', () => {
     expect(screen.getByRole('region', { name: /Mail performance/ }).textContent).toContain('50%');
     expect(screen.getByRole('heading', { name: 'Recent activity' })).toBeDefined();
     expect(screen.queryByText('Demo data')).toBeNull();
+  });
+
+  test('links a waiting conversation to the right Gmail account', async () => {
+    const queryClient = createSeededQueryClient([
+      { data: [mailbox], queryKey: mailboxesQuery.queryKey },
+      { data: waiting, queryKey: waitingQuery.queryKey },
+    ]);
+
+    await renderPage(dashboardPageConfig.getComponent({ resource: 'followUps' }), queryClient);
+
+    expect(screen.getByRole('region', { name: 'Waiting for your reply' }).textContent).toContain('Maya Chen');
+    expect(screen.getByRole('link', { name: 'Contract details' }).getAttribute('href')).toBe(
+      'https://mail.google.com/mail/?authuser=me%40example.com#all/thread-1',
+    );
+    expect(screen.getByText('You are not waiting for anyone.')).toBeDefined();
+  });
+
+  test('sends an owner without a mailbox to Settings', async () => {
+    const queryClient = createSeededQueryClient([
+      { data: [], queryKey: mailboxesQuery.queryKey },
+      { data: { ...waiting, onOwner: { items: [], total: 0 } }, queryKey: waitingQuery.queryKey },
+    ]);
+
+    await renderPage(dashboardPageConfig.getComponent({ resource: 'followUps' }), queryClient);
+
+    expect(screen.getByRole('link', { name: 'Open Settings' }).getAttribute('href')).toBe('/dashboard/settings');
+  });
+
+  test('asks before disconnecting a mailbox', async () => {
+    const queryClient = createSeededQueryClient([{ data: [mailbox], queryKey: mailboxesQuery.queryKey }]);
+
+    await renderPage(dashboardPageConfig.getComponent({ resource: 'settings' }), queryClient);
+    fireEvent.click(screen.getByRole('button', { name: 'Disconnect me@example.com' }));
+
+    expect(screen.getByText('Delete its imported mail from Inkling?')).toBeDefined();
+    fireEvent.click(screen.getByRole('button', { name: 'Keep' }));
+    expect(screen.getByRole('button', { name: 'Disconnect me@example.com' })).toBeDefined();
   });
 });

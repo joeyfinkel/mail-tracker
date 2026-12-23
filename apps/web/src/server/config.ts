@@ -33,6 +33,11 @@ export function getConfig() {
   return result.data;
 }
 
+/** Kept apart from the main configuration so a missing key only affects mailboxes, not signing in. */
+export function getEncryptionKey() {
+  return env.TOKEN_ENCRYPTION_KEY;
+}
+
 export function getDatabase() {
   return createDatabase(env.DB);
 }
