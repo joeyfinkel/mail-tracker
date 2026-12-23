@@ -18,7 +18,7 @@ export function OverviewSummary() {
     <>
       <AttentionList />
 
-      <section aria-label="Mail performance, last 30 days" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <section aria-label="Mail performance, last 30 days" className="grid grid-cols-2 gap-3 md:gap-4 xl:grid-cols-4">
         <MetricCard icon={Send} label="Tracked emails" value={String(overview.trackedCount)} />
         <MetricCard icon={Eye} label="Open rate" value={formatRate(overview.openRate)} />
         <MetricCard icon={MousePointerClick} label="Click rate" value={formatRate(overview.clickRate)} />

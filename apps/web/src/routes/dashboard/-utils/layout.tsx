@@ -122,8 +122,8 @@ export const { createResourceConfig, createResourceLayout, createResourceLinks, 
     render: ({ children, description, filters, title }, { composables }) => (
       <composables.ResourceLayout>
         <composables.ResourceHeading>
-          <h1 className="text-3xl font-extrabold tracking-[-0.03em]">{title}</h1>
-          {description ? <p className="mt-2 max-w-2xl text-muted-foreground">{description}</p> : null}
+          <h1 className="text-2xl font-extrabold tracking-[-0.03em] md:text-3xl">{title}</h1>
+          {description ? <p className="mt-1 max-w-2xl text-sm text-muted-foreground md:mt-2 md:text-base">{description}</p> : null}
           {filters}
         </composables.ResourceHeading>
         {children}

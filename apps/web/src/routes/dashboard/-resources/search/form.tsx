@@ -4,8 +4,9 @@ import { Search } from 'lucide-react';
 
 import { useCriteria } from '../../-utils/use-criteria';
 
+// iPhones zoom the page in on fields with text smaller than 16px.
 const fieldClassName =
-  'h-10 w-full rounded-md border bg-background px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50';
+  'h-10 w-full min-w-0 appearance-none rounded-md border bg-background px-3 text-base outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 md:text-sm';
 
 function readField(form: FormData, name: string) {
   return String(form.get(name) ?? '').trim() || undefined;
@@ -36,12 +37,12 @@ export function SearchForm() {
   return (
     // The key fills the fields again when the URL changes, for example with the back button.
     <form
-      className="grid items-end gap-4 rounded-xl border bg-background p-5 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_10rem_10rem_auto]"
+      className="grid grid-cols-2 items-end gap-3 rounded-xl border bg-background p-4 md:gap-4 md:p-5 lg:grid-cols-[minmax(0,1fr)_10rem_10rem_auto]"
       key={[q, after, before].join('/')}
       onSubmit={search}
       role="search"
     >
-      <label className="grid gap-1.5 text-sm font-medium sm:col-span-2 lg:col-span-1">
+      <label className="grid gap-1.5 text-sm font-medium col-span-2 lg:col-span-1">
         Person or subject
         <input className={fieldClassName} defaultValue={q} maxLength={200} name="q" placeholder="maya contract" type="search" />
       </label>
@@ -53,7 +54,7 @@ export function SearchForm() {
         Until
         <input className={fieldClassName} defaultValue={before} name="before" type="date" />
       </label>
-      <Button className="h-10!" type="submit">
+      <Button className="col-span-2 h-10! lg:col-span-1" type="submit">
         <Search aria-hidden="true" />
         Search
       </Button>
