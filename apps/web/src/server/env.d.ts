@@ -6,5 +6,8 @@ declare module 'cloudflare:workers' {
     GOOGLE_CLIENT_ID?: string;
     GOOGLE_CLIENT_SECRET?: string;
     OWNER_EMAIL?: string;
+    TOKEN_ENCRYPTION_KEY?: string;
   };
+
+  export function waitUntil(promise: Promise<unknown>): void;
 }

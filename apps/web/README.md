@@ -26,6 +26,14 @@ Every push to `main` that passes CI is deployed to <https://mailinkling.com>. Th
 
 To deploy by hand, run `pnpm run deploy`.
 
-The app's secrets live in Cloudflare and survive deploys: `OWNER_EMAIL`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` and `EXTENSION_REDIRECT_ORIGINS`. Change one with `wrangler secret put <NAME>`.
+The app's secrets live in Cloudflare and survive deploys: `OWNER_EMAIL`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `TOKEN_ENCRYPTION_KEY` and `EXTENSION_REDIRECT_ORIGINS`. Change one with `wrangler secret put <NAME>`.
 
 GitHub's `production` environment holds the `CLOUDFLARE_API_TOKEN` secret and the `CLOUDFLARE_ACCOUNT_ID` variable. Only `main` can use them.
+
+## Gmail
+
+Mailboxes are connected in Settings, separately from signing in. In the Google Cloud project, enable the Gmail API and add the `https://www.googleapis.com/auth/gmail.readonly` scope. While the app's publishing status is "Testing", every connected account must be a test user and Google ends its access after 7 days.
+
+A cron trigger syncs every two minutes. To run it locally, request `/cdn-cgi/handler/scheduled` on the development server.
+
+`TOKEN_ENCRYPTION_KEY` encrypts the stored Google access. Changing it means connecting every mailbox again.

@@ -20,6 +20,7 @@ import { Route as ApiAuthLogoutRouteImport } from './routes/api/auth/logout'
 import { Route as ApiExtensionAuthorizeRouteImport } from './routes/api/extension/authorize'
 import { Route as TTokenClickRouteImport } from './routes/t/$token/click'
 import { Route as TTokenPixelDotgifRouteImport } from './routes/t/$token/pixel[.]gif'
+import { Route as ApiMailboxesGoogleAuthorizeRouteImport } from './routes/api/mailboxes/google/authorize'
 import { Route as ApiOauthGoogleCallbackRouteImport } from './routes/api/oauth/google/callback'
 
 const IndexRoute = IndexRouteImport.update({
@@ -77,6 +78,12 @@ const TTokenPixelDotgifRoute = TTokenPixelDotgifRouteImport.update({
   path: '/t/$token/pixel.gif',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiMailboxesGoogleAuthorizeRoute =
+  ApiMailboxesGoogleAuthorizeRouteImport.update({
+    id: '/api/mailboxes/google/authorize',
+    path: '/api/mailboxes/google/authorize',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiOauthGoogleCallbackRoute = ApiOauthGoogleCallbackRouteImport.update({
   id: '/api/oauth/google/callback',
   path: '/api/oauth/google/callback',
@@ -95,6 +102,7 @@ export interface FileRoutesByFullPath {
   '/api/extension/authorize': typeof ApiExtensionAuthorizeRoute
   '/t/$token/click': typeof TTokenClickRoute
   '/t/$token/pixel.gif': typeof TTokenPixelDotgifRoute
+  '/api/mailboxes/google/authorize': typeof ApiMailboxesGoogleAuthorizeRoute
   '/api/oauth/google/callback': typeof ApiOauthGoogleCallbackRoute
 }
 export interface FileRoutesByTo {
@@ -108,6 +116,7 @@ export interface FileRoutesByTo {
   '/api/extension/authorize': typeof ApiExtensionAuthorizeRoute
   '/t/$token/click': typeof TTokenClickRoute
   '/t/$token/pixel.gif': typeof TTokenPixelDotgifRoute
+  '/api/mailboxes/google/authorize': typeof ApiMailboxesGoogleAuthorizeRoute
   '/api/oauth/google/callback': typeof ApiOauthGoogleCallbackRoute
 }
 export interface FileRoutesById {
@@ -123,6 +132,7 @@ export interface FileRoutesById {
   '/api/extension/authorize': typeof ApiExtensionAuthorizeRoute
   '/t/$token/click': typeof TTokenClickRoute
   '/t/$token/pixel.gif': typeof TTokenPixelDotgifRoute
+  '/api/mailboxes/google/authorize': typeof ApiMailboxesGoogleAuthorizeRoute
   '/api/oauth/google/callback': typeof ApiOauthGoogleCallbackRoute
 }
 export interface FileRouteTypes {
@@ -139,6 +149,7 @@ export interface FileRouteTypes {
     | '/api/extension/authorize'
     | '/t/$token/click'
     | '/t/$token/pixel.gif'
+    | '/api/mailboxes/google/authorize'
     | '/api/oauth/google/callback'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -152,6 +163,7 @@ export interface FileRouteTypes {
     | '/api/extension/authorize'
     | '/t/$token/click'
     | '/t/$token/pixel.gif'
+    | '/api/mailboxes/google/authorize'
     | '/api/oauth/google/callback'
   id:
     | '__root__'
@@ -166,6 +178,7 @@ export interface FileRouteTypes {
     | '/api/extension/authorize'
     | '/t/$token/click'
     | '/t/$token/pixel.gif'
+    | '/api/mailboxes/google/authorize'
     | '/api/oauth/google/callback'
   fileRoutesById: FileRoutesById
 }
@@ -179,6 +192,7 @@ export interface RootRouteChildren {
   ApiExtensionAuthorizeRoute: typeof ApiExtensionAuthorizeRoute
   TTokenClickRoute: typeof TTokenClickRoute
   TTokenPixelDotgifRoute: typeof TTokenPixelDotgifRoute
+  ApiMailboxesGoogleAuthorizeRoute: typeof ApiMailboxesGoogleAuthorizeRoute
   ApiOauthGoogleCallbackRoute: typeof ApiOauthGoogleCallbackRoute
 }
 
@@ -261,6 +275,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TTokenPixelDotgifRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/mailboxes/google/authorize': {
+      id: '/api/mailboxes/google/authorize'
+      path: '/api/mailboxes/google/authorize'
+      fullPath: '/api/mailboxes/google/authorize'
+      preLoaderRoute: typeof ApiMailboxesGoogleAuthorizeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/oauth/google/callback': {
       id: '/api/oauth/google/callback'
       path: '/api/oauth/google/callback'
@@ -295,6 +316,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiExtensionAuthorizeRoute: ApiExtensionAuthorizeRoute,
   TTokenClickRoute: TTokenClickRoute,
   TTokenPixelDotgifRoute: TTokenPixelDotgifRoute,
+  ApiMailboxesGoogleAuthorizeRoute: ApiMailboxesGoogleAuthorizeRoute,
   ApiOauthGoogleCallbackRoute: ApiOauthGoogleCallbackRoute,
 }
 export const routeTree = rootRouteImport
