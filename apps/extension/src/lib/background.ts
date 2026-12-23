@@ -108,7 +108,7 @@ export async function handleExtensionRequest(request: ExtensionRequest): Promise
     // The browser also rejects when the owner closes the sign-in window.
     return {
       ok: false,
-      error: request.type === 'connect' ? 'Connecting did not finish. Please try again.' : 'Mail Tracker could not be reached.',
+      error: request.type === 'connect' ? 'Connecting did not finish. Please try again.' : 'Inkling could not be reached.',
     };
   }
 }

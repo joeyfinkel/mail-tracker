@@ -1,7 +1,7 @@
 # Copy to .dev.vars for local development. In production, set each one with `wrangler secret put`.
 
 # The exact origin the browser uses, without a trailing slash.
-APP_ORIGIN=https://mail-tracker.dev.jfdevelops.com
+APP_ORIGIN=https://inkling.dev.mailinkling.com
 
 # The only Google account allowed to sign in.
 OWNER_EMAIL=you@example.com

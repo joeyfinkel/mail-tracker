@@ -46,7 +46,7 @@ export const { createResourceConfig, createResourceLayout, createResourceLinks, 
               <MailCheck aria-hidden="true" className="size-5" />
             </div>
             <div>
-              <p className="font-semibold leading-none">Mail Tracker</p>
+              <p className="font-semibold leading-none">Inkling</p>
               <p className="mt-1 text-xs text-muted-foreground">Personal workspace</p>
             </div>
           </div>

@@ -1,8 +1,8 @@
-# mail-tracker
+# inkling
 
 Workspace generated with @jfdevelops/cli.
 
-- `apps/web`: mail-tracker-web
+- `apps/web`: inkling-web
 
 Packages build on their own until you link them with workspace dependencies.
 

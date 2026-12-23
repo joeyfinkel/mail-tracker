@@ -15,7 +15,7 @@ export const Route = createRootRouteWithContext<DataClients>()({
         content: 'width=device-width, initial-scale=1',
       },
       {
-        title: 'Mail Tracker',
+        title: 'Inkling',
       },
     ],
     links: [

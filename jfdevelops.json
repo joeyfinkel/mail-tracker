@@ -5,7 +5,7 @@
     "version": "0.8.0"
   },
   "project": {
-    "name": "mail-tracker",
+    "name": "inkling",
     "packageManager": "pnpm"
   },
   "formatter": "biome",

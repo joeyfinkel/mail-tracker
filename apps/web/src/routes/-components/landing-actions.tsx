@@ -1,5 +1,5 @@
-import { Button, buttonVariants } from '@mail-tracker/ui/button';
-import { cn } from '@mail-tracker/ui/utils';
+import { Button, buttonVariants } from '@inkling/ui/button';
+import { cn } from '@inkling/ui/utils';
 import { useEffect, useState } from 'react';
 
 import { detectBrowser, type SupportedBrowser } from '../-utils/browser';

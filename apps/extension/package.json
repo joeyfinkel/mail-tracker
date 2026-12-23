@@ -1,5 +1,5 @@
 {
-  "name": "mail-tracker-extension",
+  "name": "inkling-extension",
   "private": true,
   "version": "0.0.0",
   "type": "module",
@@ -14,7 +14,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@mail-tracker/ui": "workspace:*",
+    "@inkling/ui": "workspace:*",
     "@tanstack/react-query": "^5.108.1",
     "@wxt-dev/module-react": "1.2.2",
     "lucide-react": "^0.577.0",

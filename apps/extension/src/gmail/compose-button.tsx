@@ -1,4 +1,4 @@
-import { Button } from '@mail-tracker/ui/button';
+import { Button } from '@inkling/ui/button';
 import { MailCheck, MailPlus } from 'lucide-react';
 import { useState } from 'react';
 
@@ -34,7 +34,7 @@ export function ComposeButton({ body }: { body: HTMLElement }) {
       }
     } catch {
       // Chrome cuts off tabs that were open while the extension was updated.
-      setError('Refresh Gmail to keep using Mail Tracker.');
+      setError('Refresh Gmail to keep using Inkling.');
     } finally {
       setIsCreating(false);
     }

@@ -4,9 +4,9 @@
   "rsc": false,
   "tsx": true,
   "aliases": {
-    "components": "@mail-tracker/ui",
-    "ui": "@mail-tracker/ui",
-    "utils": "@mail-tracker/ui/utils",
-    "lib": "@mail-tracker/ui"
+    "components": "@inkling/ui",
+    "ui": "@inkling/ui",
+    "utils": "@inkling/ui/utils",
+    "lib": "@inkling/ui"
   }
 }
