@@ -128,6 +128,17 @@ describe('dashboard pages', () => {
     expect(screen.getByRole('link', { name: 'Open Settings' }).getAttribute('href')).toBe('/dashboard/settings');
   });
 
+  test('lists every connected account and offers to add another', async () => {
+    const other = { ...mailbox, id: 'mailbox-2', email: 'work@example.com' };
+    const queryClient = createSeededQueryClient([{ data: [mailbox, other], queryKey: mailboxesQuery.queryKey }]);
+
+    await renderPage(dashboardPageConfig.getComponent({ resource: 'settings' }), queryClient);
+
+    expect(screen.getByText('me@example.com')).toBeDefined();
+    expect(screen.getByText('work@example.com')).toBeDefined();
+    expect(screen.getByRole('button', { name: 'Add another account' })).toBeDefined();
+  });
+
   test('asks before disconnecting a mailbox', async () => {
     const queryClient = createSeededQueryClient([{ data: [mailbox], queryKey: mailboxesQuery.queryKey }]);
 
